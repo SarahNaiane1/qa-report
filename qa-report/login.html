@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Entrar - QA Report</title>
+  <style>
+    :root{font:16px/1.5 system-ui,sans-serif;color:#1b2230;background:#f4f5f7}
+    *{box-sizing:border-box}
+    body{min-height:100vh;margin:0;display:grid;place-items:center;padding:20px}
+    main{width:min(100%,390px);background:#fff;border:1px solid #e3e6ec;border-radius:14px;padding:26px;box-shadow:0 12px 35px #1b223014}
+    h1{font-size:22px;margin:0 0 4px}
+    p{margin:0 0 20px;color:#667085}
+    form,label{display:grid;gap:8px}
+    form{gap:14px}
+    label{font-size:14px}
+    input,button{font:inherit;border:1px solid #e3e6ec;border-radius:8px;padding:10px}
+    button{background:#4f46e5;border-color:#4f46e5;color:#fff;font-weight:600;cursor:pointer}
+    button:disabled{opacity:.6;cursor:wait}
+    .demo{background:#f4f5f7;border:1px solid #e3e6ec;border-radius:8px;padding:12px;margin:0 0 18px;font-size:14px}
+    .demo strong{display:block;color:#1b2230}
+    .demo p{margin:4px 0;color:#475467}
+    .demo button{margin-top:8px;background:#fff;border-color:#c7cbd4;color:#1b2230}
+    #error{min-height:24px;color:#c92a2a;font-size:14px;margin:0}
+    @media(prefers-color-scheme:dark){:root{color:#e8ebf1;background:#0f1218}main{background:#191e28;border-color:#2d3544}p{color:#98a2b3}input{background:#191e28;color:#e8ebf1;border-color:#2d3544}}
+  </style>
+</head>
+<body>
+  <main>
+    <h1>QA Report</h1>
+    <p>Entre para acessar seus relatórios de teste.</p>
+    <section class="demo">
+      <strong>Acesso de demonstração (somente leitura)</strong>
+      <p>Usuário: <code id="demo-user">visitante</code></p>
+      <p>Senha: <code id="demo-password">qa-demo-publico</code></p>
+      <button type="button" id="fill-demo">Preencher acesso de demonstração</button>
+    </section>
+    <form id="login">
+      <label>Usuário
+        <input name="username" autocomplete="username" required maxlength="100">
+      </label>
+      <label>Senha
+        <input name="password" type="password" autocomplete="current-password" required maxlength="256">
+      </label>
+      <p id="error" role="alert"></p>
+      <button type="submit">Entrar</button>
+    </form>
+  </main>
+  <script>
+    const form=document.getElementById('login');
+    const error=document.getElementById('error');
+    let demo={username:'visitante',password:'qa-demo-publico'};
+    fetch('/api/auth/demo-info').then(r=>r.json()).then(info=>{
+      demo=info;
+      document.getElementById('demo-user').textContent=info.username;
+      document.getElementById('demo-password').textContent=info.password;
+    });
+    document.getElementById('fill-demo').addEventListener('click',()=>{
+      form.elements.username.value=demo.username;
+      form.elements.password.value=demo.password;
+    });
+    fetch('/api/auth/session').then(r=>r.json()).then(s=>{if(s.authenticated)location.replace('/')});
+    form.addEventListener('submit',async e=>{
+      e.preventDefault();
+      const button=form.querySelector('button');
+      button.disabled=true;
+      error.textContent='';
+      try{
+        const response=await fetch('/api/auth/login',{
+          method:'POST',
+          headers:{'Content-Type':'application/json'},
+          body:JSON.stringify({
+            username:form.elements.username.value,
+            password:form.elements.password.value
+          })
+        });
+        if(!response.ok){
+          const result=await response.json();
+          throw new Error(result.error||'Não foi possível entrar.');
+        }
+        location.replace('/');
+      }catch(err){
+        error.textContent=err.message;
+      }finally{
+        button.disabled=false;
+      }
+    });
+  </script>
+</body>
+</html>

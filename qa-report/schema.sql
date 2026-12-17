@@ -1,0 +1,35 @@
+CREATE DATABASE IF NOT EXISTS qa_report
+  CHARACTER SET utf8mb4
+  COLLATE utf8mb4_unicode_ci;
+
+USE qa_report;
+
+CREATE TABLE IF NOT EXISTS projects (
+  id CHAR(36) NOT NULL PRIMARY KEY,
+  name VARCHAR(255) NOT NULL DEFAULT '',
+  version VARCHAR(255) NOT NULL DEFAULT '',
+  environment VARCHAR(255) NOT NULL DEFAULT '',
+  owner VARCHAR(255) NOT NULL DEFAULT ''
+) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS test_cases (
+  project_id CHAR(36) NOT NULL,
+  id CHAR(36) NOT NULL,
+  created_at BIGINT UNSIGNED NOT NULL,
+  title VARCHAR(500) NOT NULL,
+  module VARCHAR(255) NOT NULL DEFAULT '',
+  test_type VARCHAR(100) NOT NULL DEFAULT '',
+  priority VARCHAR(100) NOT NULL DEFAULT '',
+  status VARCHAR(100) NOT NULL DEFAULT '',
+  preconditions TEXT NOT NULL,
+  steps TEXT NOT NULL,
+  expected TEXT NOT NULL,
+  actual TEXT NOT NULL,
+  bug TEXT NOT NULL,
+  image LONGTEXT NOT NULL,
+  executed_at BIGINT UNSIGNED NOT NULL DEFAULT 0,
+  PRIMARY KEY (project_id, id),
+  CONSTRAINT fk_test_cases_project
+    FOREIGN KEY (project_id) REFERENCES projects(id)
+    ON DELETE CASCADE
+) ENGINE=InnoDB;

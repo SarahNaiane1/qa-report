@@ -2,7 +2,38 @@
 
 Casos de teste, execução, evidências, importação de resultados (Playwright, Cypress, Robot Framework, JUnit) e exportação em PDF, Excel e CSV.
 
-## Observações
-- Não tem build nem backend. O projeto é o `index.html`.
-- As bibliotecas de PDF e Excel carregam do cdnjs, então precisa de internet.
-- Os dados ficam no localStorage de cada navegador (cerca de 5 MB, e as evidências ocupam espaço). Para dados compartilhados entre pessoas, é preciso um banco (ex.: Supabase ou Firebase).
+## Executar com MySQL
+
+O painel usa uma API local em Node.js para acessar o MySQL. As credenciais ficam no servidor, nunca no navegador.
+
+1. Instale o MySQL Community Server e o Node.js.
+2. Crie o banco e as tabelas:
+
+   ```sh
+   mysql -u root -p < schema.sql
+   ```
+
+3. Crie um usuário para a aplicação no MySQL. Troque `SENHA_FORTE` por uma senha sua:
+
+   ```sql
+   CREATE USER 'qa_report'@'localhost' IDENTIFIED BY 'SENHA_FORTE';
+   GRANT SELECT, INSERT, UPDATE, DELETE ON qa_report.* TO 'qa_report'@'localhost';
+   ```
+
+4. Copie `.env.example` para `.env` e configure `DB_PASSWORD` com a senha do MySQL. Defina também `AUTH_USER` e uma senha forte em `AUTH_PASSWORD` para sua conta administrativa.
+5. Instale as dependências e inicie o painel:
+
+   ```sh
+   npm install
+   npm start
+   ```
+
+6. Abra <http://127.0.0.1:3000>.
+
+O login mostra a conta pública de demonstração configurada em `DEMO_USER` e `DEMO_PASSWORD` (por padrão, `visitante` / `qa-demo-publico`). Essas credenciais são públicas de propósito: use apenas para demonstração. Ela exibe exemplos fictícios, não acessa os dados do MySQL e não permite alterações. Sua conta administrativa usa `AUTH_USER` e `AUTH_PASSWORD`. A sessão expira após 8 horas; use **Sair** para encerrá-la antes. O `.env` não deve ser compartilhado nem enviado ao Git.
+
+Por padrão, a aplicação inicia somente no próprio computador (`HOST=127.0.0.1`). Para publicar o portfólio, será necessário hospedar o Node.js e o MySQL; configure `HOST=0.0.0.0` somente em uma hospedagem com HTTPS e `COOKIE_SECURE=true`. Os exemplos da conta visitante são dados fixos de demonstração.
+
+Se houver dados antigos no `localStorage` do navegador, o painel tenta importá-los automaticamente quando o banco ainda estiver vazio. O navegador guarda apenas qual relatório foi selecionado; casos e projetos ficam no MySQL.
+
+As bibliotecas de PDF e Excel são carregadas do cdnjs, então a exportação precisa de internet.

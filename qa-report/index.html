@@ -10,10 +10,10 @@
 button,input,select,textarea{font:inherit;color:inherit;background:var(--card);border:1px solid var(--ln);border-radius:8px;padding:8px 10px}
 button{cursor:pointer}.p{background:var(--ac);border-color:var(--ac);color:var(--bg);font-weight:600}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
-</style></head><body>
+</style><style>body[data-mode=demo] #imp,body[data-mode=demo] #novo,body[data-mode=demo] #r-novo,body[data-mode=demo] #r-excluir,body[data-mode=demo] #lista .ac{display:none!important}</style></head><body>
 <style>.w{max-width:1100px;margin:auto;padding:24px 16px 60px}header{display:flex;gap:10px;align-items:center;flex-wrap:wrap}header h1{font-size:22px;margin:0;flex:1;min-width:200px}.sub{color:var(--mut);margin:4px 0 18px}.sub.warning{color:var(--wa);background:color-mix(in srgb,var(--wa) 10%,transparent);border:1px solid color-mix(in srgb,var(--wa) 35%,transparent);border-radius:8px;padding:8px 10px}.reports{display:flex;gap:8px;align-items:end;margin-bottom:12px}.reports label{display:grid;gap:4px;font-size:12px;color:var(--mut);flex:1;max-width:420px}.reports select{width:100%}.proj{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:8px}.proj label{display:grid;gap:4px;font-size:12px;color:var(--mut)}.proj input{color:var(--tx)}</style>
 <div class="w">
-<header><h1>QA Report</h1><button id="imp">Importar resultados</button><input id="imparq" type="file" accept=".json,.xml" multiple hidden><button id="xls">Exportar Excel</button><button id="pdf">Exportar PDF</button><button class="p" id="novo">+ Novo caso</button></header>
+<header><h1>QA Report</h1><button id="imp">Importar resultados</button><input id="imparq" type="file" accept=".json,.xml" multiple hidden><button id="xls">Exportar Excel</button><button id="pdf">Exportar PDF</button><button class="p" id="novo">+ Novo caso</button><button id="sair">Sair</button></header>
 <p class="sub" id="aviso">Casos de teste, execução, evidências e bugs em um só lugar.</p>
 <div class="reports"><label>Projeto / relatório<select id="r-lista"></select></label><button id="r-novo">+ Novo relatório</button><button id="r-excluir">Excluir relatório</button></div>
 <div class="proj">
@@ -49,20 +49,21 @@ button{cursor:pointer}.p{background:var(--ac);border-color:var(--ac);color:var(-
 <script>
 const $=i=>document.getElementById(i),S={'Passou':'var(--ok)','Falhou':'var(--er)','Bloqueado':'var(--wa)','Não executado':'var(--na)'};
 const F=['titulo','modulo','tipo','prio','status','pre','passos','esperado','obtido','bug'],P=['nome','versao','amb','resp'];
-let casos=[],relatorios=[],relatorioAtivo=null,todosDb=[],db=null,dl=null,edit=null,pronto=false;
+let casos=[],relatorios=[],relatorioAtivo=null,dl=null,edit=null,pronto=false;
 const semEx=s=>String(s??'').replace(/^\s*(\[exemplo\]\s*)+/i,'');
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 for(const s in S){$('status').add(new Option(s,s,s=='Não executado',s=='Não executado'));$('f-st').add(new Option(s))}
 const msg=(t,tipo='')=>{$('aviso').textContent=t;$('aviso').className='sub'+(tipo=='warning'?' warning':'')};
 const novoId=()=>crypto.randomUUID();
-const local={get(){try{return JSON.parse(localStorage.getItem('qa-report'))||{}}catch{return{}}},set(){try{localStorage.setItem('qa-report',JSON.stringify({activeId:relatorioAtivo?.id,relatorios:relatorios.map(r=>({id:r.id,proj:r.proj,casos:r.casos||[]}))}))}catch{msg('Não foi possível salvar neste navegador.')}}};
+const local={get(){try{return JSON.parse(localStorage.getItem('qa-report'))||{}}catch{return{}}},set(){try{localStorage.setItem('qa-report',JSON.stringify({activeId:relatorioAtivo?.id}))}catch{msg('Não foi possível salvar a seleção neste navegador.')}}};
+async function api(url,options={}){const r=await fetch(url,{headers:{'Content-Type':'application/json'},...options});if(r.status==401){location.replace('/login');throw Error('Sessão encerrada.')}if(!r.ok){let e;try{e=await r.json()}catch{}throw Error(e?.error||`Erro HTTP ${r.status}`)}return r.status==204?null:r.json()}
 const proj=()=>Object.fromEntries(P.map(k=>[k,$('p-'+k).value]));
 function atualizarRelatorioAtivo(){if(!relatorioAtivo)return;relatorioAtivo.proj=proj();relatorioAtivo.casos=casos}
 function renderRelatorios(){const sel=$('r-lista');sel.innerHTML=relatorios.map(r=>`<option value="${esc(r.id)}">${esc(r.proj?.nome||'Projeto sem nome')}</option>`).join('');sel.value=relatorioAtivo?.id||'';$('r-excluir').disabled=relatorios.length<=1}
-function trocarRelatorio(id){atualizarRelatorioAtivo();relatorioAtivo=relatorios.find(r=>r.id==id)||relatorios[0];if(!relatorioAtivo)return;casos=db&&todosDb.length?todosDb.filter(c=>c.projectId==relatorioAtivo.id||(!c.projectId&&relatorios.length==1)):relatorioAtivo.casos||[];relatorioAtivo.casos=casos;P.forEach(k=>$('p-'+k).value=relatorioAtivo.proj?.[k]||'');renderRelatorios();render();local.set();try{if(db)db.doc('meta/projetos').set({activeId:relatorioAtivo.id,relatorios:relatorios.map(r=>({id:r.id,proj:r.proj}))})}catch{}}
-async function salvar(c){atualizarRelatorioAtivo();const i=casos.findIndex(x=>x.id==c.id);c.projectId=relatorioAtivo.id;if(i<0)casos.push(c);else casos[i]=c;atualizarRelatorioAtivo();render();
- try{if(db)await db.doc('casos/'+c.id).set(c);else local.set()}catch(e){msg('Erro ao salvar. Tente de novo (se houver imagem, use uma menor).')}}
-async function apagar(id){casos=casos.filter(x=>x.id!=id);atualizarRelatorioAtivo();render();try{if(db)await db.doc('casos/'+id).delete();else local.set()}catch{msg('Erro ao excluir.')}}
+async function trocarRelatorio(id){const destino=relatorios.find(r=>r.id==id)||relatorios[0];if(!destino)return;if(relatorioAtivo&&relatorioAtivo.id!=destino.id){atualizarRelatorioAtivo();await api('/api/projects/'+encodeURIComponent(relatorioAtivo.id),{method:'PUT',body:JSON.stringify({proj:relatorioAtivo.proj})})}const novosCasos=await api('/api/projects/'+encodeURIComponent(destino.id)+'/cases');relatorioAtivo=destino;casos=novosCasos;relatorioAtivo.casos=casos;P.forEach(k=>$('p-'+k).value=relatorioAtivo.proj?.[k]||'');renderRelatorios();render();local.set()}
+async function salvar(c){if(!relatorioAtivo)return;const i=casos.findIndex(x=>x.id==c.id);c.projectId=relatorioAtivo.id;if(i<0)casos.push(c);else casos[i]=c;atualizarRelatorioAtivo();render();
+ try{await api('/api/projects/'+encodeURIComponent(relatorioAtivo.id)+'/cases/'+encodeURIComponent(c.id),{method:'PUT',body:JSON.stringify(c)})}catch(e){msg('Erro ao salvar: '+e.message,'warning')}}
+async function apagar(id){if(!relatorioAtivo)return;try{await api('/api/projects/'+encodeURIComponent(relatorioAtivo.id)+'/cases/'+encodeURIComponent(id),{method:'DELETE'});casos=casos.filter(x=>x.id!=id);atualizarRelatorioAtivo();render()}catch(e){msg('Erro ao excluir: '+e.message,'warning')}}
 function render(){
  casos.forEach(c=>c.titulo=semEx(c.titulo));
  const n=casos.length,ct=s=>casos.filter(c=>c.status==s).length,ex=n-ct('Não executado');
@@ -78,11 +79,12 @@ function abrir(c){edit=c;$('form').reset();if(c)F.forEach(k=>$(k).value=c[k]||''
 function comprimir(f){return new Promise((ok,no)=>{const im=new Image,u=URL.createObjectURL(f);im.onload=()=>{const k=Math.min(1,800/Math.max(im.width,im.height)),cv=document.createElement('canvas');cv.width=im.width*k;cv.height=im.height*k;const x=cv.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,cv.width,cv.height);x.drawImage(im,0,0,cv.width,cv.height);URL.revokeObjectURL(u);ok(cv.toDataURL('image/jpeg',.6))};im.onerror=no;im.src=u})}
 $('form').onsubmit=async e=>{e.preventDefault();if(!pronto)return;const c={id:edit?.id||crypto.randomUUID(),criado:edit?.criado||Date.now(),img:$('rm').checked?'':edit?.img||''};F.forEach(k=>c[k]=$(k).value);c.exec=c.status=='Não executado'?0:edit?.status==c.status&&edit.exec||Date.now();const f=$('arq').files[0];if(f)try{c.img=await comprimir(f)}catch{msg('Não consegui ler essa imagem.')}$('dlg').close();salvar(c)};
 $('cancel').onclick=()=>$('dlg').close();$('novo').onclick=()=>abrir(null);
+$('sair').onclick=async()=>{try{await api('/api/auth/logout',{method:'POST'});location.replace('/login')}catch(e){msg('Não foi possível sair: '+e.message,'warning')}};
 $('busca').oninput=$('f-st').onchange=render;
-P.forEach(k=>$('p-'+k).onchange=async()=>{if(!pronto)return;atualizarRelatorioAtivo();renderRelatorios();try{if(db){await db.doc('meta/projetos').set({activeId:relatorioAtivo.id,relatorios:relatorios.map(r=>({id:r.id,proj:r.proj}))});await db.doc('meta/projeto').set(proj())}else local.set()}catch{msg('Erro ao salvar o projeto.')}});
-$('r-lista').onchange=e=>{if(e.target.value)trocarRelatorio(e.target.value)};
-$('r-novo').onclick=()=>{const nome=prompt('Nome do novo projeto / relatório');if(!nome?.trim())return;atualizarRelatorioAtivo();const r={id:novoId(),proj:{nome:nome.trim(),versao:'',amb:'',resp:''},casos:[]};relatorios.push(r);trocarRelatorio(r.id);msg('Novo relatório criado.')};
-$('r-excluir').onclick=()=>{if(relatorios.length<=1)return;const nome=relatorioAtivo?.proj?.nome||'este relatório';if(!confirm(`Excluir "${nome}" e todos os casos dele?`))return;const removido=relatorioAtivo.id,casosRemovidos=[...(relatorioAtivo.casos||[])];relatorios=relatorios.filter(r=>r.id!=removido);trocarRelatorio(relatorios[0].id);casosRemovidos.forEach(c=>{if(db)db.doc('casos/'+c.id).delete()});if(db)db.doc('meta/projetos').set({activeId:relatorioAtivo.id,relatorios:relatorios.map(r=>({id:r.id,proj:r.proj}))});else local.set();msg('Relatório excluído.')};
+P.forEach(k=>$('p-'+k).onchange=async()=>{if(!pronto||!relatorioAtivo)return;atualizarRelatorioAtivo();renderRelatorios();try{await api('/api/projects/'+encodeURIComponent(relatorioAtivo.id),{method:'PUT',body:JSON.stringify({proj:relatorioAtivo.proj})});local.set()}catch(e){msg('Erro ao salvar o projeto: '+e.message,'warning')}});
+$('r-lista').onchange=e=>{if(e.target.value)trocarRelatorio(e.target.value).catch(err=>msg('Erro ao trocar o relatório: '+err.message,'warning'))};
+$('r-novo').onclick=async()=>{const nome=prompt('Nome do novo projeto / relatório');if(!nome?.trim())return;const r={id:novoId(),proj:{nome:nome.trim(),versao:'',amb:'',resp:''},casos:[]};try{await api('/api/projects',{method:'POST',body:JSON.stringify({id:r.id,proj:r.proj})});relatorios.push(r);await trocarRelatorio(r.id);msg('Novo relatório criado.')}catch(e){msg('Erro ao criar o projeto: '+e.message,'warning')}};
+$('r-excluir').onclick=async()=>{if(relatorios.length<=1)return;const nome=relatorioAtivo?.proj?.nome||'este relatório';if(!confirm(`Excluir "${nome}" e todos os casos dele?`))return;try{await api('/api/projects/'+encodeURIComponent(relatorioAtivo.id),{method:'DELETE'});relatorios=relatorios.filter(r=>r.id!=relatorioAtivo.id);relatorioAtivo=null;await trocarRelatorio(relatorios[0].id);msg('Relatório excluído.')}catch(e){msg('Erro ao excluir o relatório: '+e.message,'warning')}};
 let del=null;
 $('lista').onclick=e=>{const b=e.target.closest('button');if(!b)return;
  if(b.id=='ex'){const t=Date.now();[['Login com credenciais válidas','Autenticação','E2E','Alta','Passou','1. Acessar /login\n2. Informar e-mail e senha válidos\n3. Clicar em Entrar','Usuário é levado ao dashboard',''],['Login com senha incorreta','Autenticação','E2E','Alta','Falhou','1. Acessar /login\n2. Informar senha errada\n3. Clicar em Entrar','Exibir mensagem de credenciais inválidas','Alta: tela fica em loading infinito'],['Cálculo do frete','Checkout','Unitário','Média','Passou','1. Informar CEP válido','Valor do frete calculado',''],['Integração com gateway de pagamento','Pagamento','Integração','Alta','Bloqueado','1. Enviar pedido ao sandbox','Pedido aprovado','']].forEach((a,i)=>salvar({id:crypto.randomUUID(),criado:t+i,titulo:a[0],modulo:a[1],tipo:a[2],prio:a[3],status:a[4],passos:a[5],esperado:a[6],bug:a[7],pre:'',obtido:'',img:''}));return}
@@ -193,21 +195,9 @@ $('imparq').onchange=async e=>{const fs=[...e.target.files].filter(f=>/\.(json|x
  if(erros.length&&!novos&&!atual){msg(`Arquivo não importado: ${erros.join('; ')}`,'warning')}
  else if(erros.length){msg(`Importação: ${novos} casos novos, ${atual} atualizados. Arquivos não importados: ${erros.join('; ')}`,'warning')}
  else{msg(`Importação: ${novos} casos novos, ${atual} atualizados.`)}};
-function usarLocal(){const s=local.get();if(Array.isArray(s.relatorios)&&s.relatorios.length){relatorios=s.relatorios;relatorioAtivo=relatorios.find(r=>r.id==s.activeId)||relatorios[0]}else{const id=novoId();relatorios=[{id,proj:s.proj||{nome:'',versao:'',amb:'',resp:''},casos:(s.casos||[]).map(c=>({...c,projectId:c.projectId||id}))}];relatorioAtivo=relatorios[0];local.set()}casos=relatorioAtivo.casos||[];P.forEach(k=>$('p-'+k).value=relatorioAtivo.proj?.[k]||'');pronto=true;renderRelatorios();msg('Os dados estão sendo salvos só neste navegador.');render()}
-(async()=>{if(!window.claude?.use){usarLocal();return}
- claude.use('downloads').then(x=>dl=x);
- db=await claude.use('db');if(!db){usarLocal();return}
- const t=setTimeout(()=>{if(!pronto)msg('Está demorando para carregar os dados...')},10000);
- db.doc('meta/projetos').onSnapshot(s=>{
-  if(!s.exists)return;
-  const dados=s.data();if(Array.isArray(dados.relatorios)&&dados.relatorios.length){relatorios=dados.relatorios.map(r=>({...r,casos:relatorios.find(x=>x.id==r.id)?.casos||[]}));relatorioAtivo=relatorios.find(r=>r.id==dados.activeId)||relatorios[0];casos=relatorioAtivo.casos||[];P.forEach(k=>$('p-'+k).value=relatorioAtivo.proj?.[k]||'');pronto=true;renderRelatorios();render()}
- },()=>{usarLocal()});
- db.collection('casos').onSnapshot(s=>{
-  if(!s.docs.length&&s.metadata?.fromCache)return;
-  clearTimeout(t);todosDb=s.docs.map(x=>({...x.data()}));
-  if(!relatorios.length){const id=novoId();relatorios=[{id,proj:{nome:'',versao:'',amb:'',resp:''},casos:todosDb.map(c=>({...c,projectId:c.projectId||id}))}];relatorioAtivo=relatorios[0];casos=relatorioAtivo.casos}
-  else{const id=relatorioAtivo.id;casos=todosDb.filter(c=>c.projectId==id||(!c.projectId&&relatorios.length==1));relatorioAtivo.casos=casos}
-  pronto=true;renderRelatorios();render();
- },()=>msg('Não foi possível carregar os dados.'));
-})();
+function relatoriosLocais(){const s=local.get();if(Array.isArray(s.relatorios)&&s.relatorios.length)return s.relatorios.map(r=>({...r,id:r.id||novoId(),proj:r.proj||{nome:'',versao:'',amb:'',resp:''},casos:(r.casos||[]).map(c=>({...c,id:c.id||novoId()}))}));if(s.casos?.length||s.proj)return[{id:novoId(),proj:s.proj||{nome:'',versao:'',amb:'',resp:''},casos:s.casos||[]}];return[]}
+async function importarDadosLocais(){const antigos=relatoriosLocais();for(const r of antigos){await api('/api/projects',{method:'POST',body:JSON.stringify({id:r.id,proj:r.proj})});for(const c of r.casos){c.projectId=r.id;await api('/api/projects/'+encodeURIComponent(r.id)+'/cases/'+encodeURIComponent(c.id),{method:'PUT',body:JSON.stringify(c)})}}return antigos}
+(async()=>{try{const sessao=await api('/api/auth/session'),demo=sessao.role=='demo';if(demo){document.body.dataset.mode='demo';$('r-lista').disabled=true;P.forEach(k=>$('p-'+k).disabled=true)}let dados=await api('/api/projects');if(!dados.length){dados=await importarDadosLocais();if(!dados.length){const r={id:novoId(),proj:{nome:'',versao:'',amb:'',resp:''},casos:[]};await api('/api/projects',{method:'POST',body:JSON.stringify({id:r.id,proj:r.proj})});dados=[r]}}
+ relatorios=dados;relatorioAtivo=relatorios.find(r=>r.id==local.get().activeId)||relatorios[0];await trocarRelatorio(relatorioAtivo.id);pronto=true;render();msg(demo?'Modo demonstração: visualização somente leitura.':'Conectado ao MySQL. Os dados ficam salvos no banco.');if(window.claude?.use)claude.use('downloads').then(x=>dl=x)
+ }catch(e){pronto=false;msg('Não foi possível conectar ao MySQL: '+e.message,'warning');$('lista').innerHTML='<div class="vz">Verifique se o servidor e o banco MySQL estão em execução.</div>'}})();
 </script></body></html>
