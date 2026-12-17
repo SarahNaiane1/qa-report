@@ -1,10 +1,23 @@
 # QA Report
 
+Sistema de relatórios de QA desenvolvido em Node.js com banco de dados MySQL.
+
 Casos de teste, execução, evidências, importação de resultados (Playwright, Cypress, Robot Framework, JUnit) e exportação em PDF, Excel e CSV.
+
+## 🌐 Acesso Online e Infraestrutura (Produção)
+
+* **Aplicação no ar:** [https://qa-report-pc39.onrender.com/login](https://qa-report-pc39.onrender.com/login
+* **Servidor / Hospedagem:** [Render](https://render.com) *(Web Service — Root Directory: `qa-report`)*
+* **Banco de Dados (MySQL):** [Filess.io](https://filess.io)
+* **Variáveis de Ambiente:** Configuradas no painel **Environment** do Render seguindo o modelo `.env.example`, acrescidas de `HOST=0.0.0.0` e `COOKIE_SECURE=true`.
+
+> **Nota:** Por estar hospedado no plano gratuito do Render, o primeiro acesso após 15 minutos de inatividade pode levar cerca de 30 a 50 segundos para iniciar o servidor.
+
+---
 
 Após o login, a tela inicial lista os relatórios existentes e permite abrir ou criar um relatório.
 
-## Executar com MySQL
+## Executar localmente com MySQL
 
 O painel usa uma API local em Node.js para acessar o MySQL. As credenciais ficam no servidor, nunca no navegador.
 
@@ -32,11 +45,13 @@ O painel usa uma API local em Node.js para acessar o MySQL. As credenciais ficam
 
 6. Abra <http://127.0.0.1:3000>.
 
+## Autenticação e Segurança
+
 O login mostra a conta pública de demonstração configurada em `DEMO_USER` e `DEMO_PASSWORD` (por padrão, `visitante` / `qa-demo-publico`). Essas credenciais são públicas de propósito: use apenas para demonstração. Ela exibe exemplos fictícios, não acessa os dados do MySQL e não permite alterações. Sua conta administrativa usa `AUTH_USER` e `AUTH_PASSWORD`. A sessão expira após 8 horas; use **Sair** para encerrá-la antes. O `.env` não deve ser compartilhado nem enviado ao Git.
 
 O limite de tentativas aplica-se somente à conta administrativa. Se ela bloquear durante o teste local, aguarde 15 minutos ou reinicie o servidor (`Ctrl+C` e depois `npm start`) para limpar o bloqueio em memória.
 
-Por padrão, a aplicação inicia somente no próprio computador (`HOST=127.0.0.1`). Para publicar o portfólio, será necessário hospedar o Node.js e o MySQL; configure `HOST=0.0.0.0` somente em uma hospedagem com HTTPS e `COOKIE_SECURE=true`. Os exemplos da conta visitante são dados fixos de demonstração.
+Por padrão, a aplicação inicia somente no próprio computador (`HOST=127.0.0.1`). Em produção (hospedagem com HTTPS), utiliza-se `HOST=0.0.0.0` e `COOKIE_SECURE=true`. Os exemplos da conta visitante são dados fixos de demonstração.
 
 Se houver dados antigos no `localStorage` do navegador, o painel tenta importá-los automaticamente quando o banco ainda estiver vazio. O navegador guarda apenas qual relatório foi selecionado; casos e projetos ficam no MySQL.
 
