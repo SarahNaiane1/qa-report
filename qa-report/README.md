@@ -2,6 +2,8 @@
 
 Casos de teste, execução, evidências, importação de resultados (Playwright, Cypress, Robot Framework, JUnit) e exportação em PDF, Excel e CSV.
 
+Após o login, a tela inicial lista os relatórios existentes e permite abrir ou criar um relatório.
+
 ## Executar com MySQL
 
 O painel usa uma API local em Node.js para acessar o MySQL. As credenciais ficam no servidor, nunca no navegador.
@@ -31,6 +33,8 @@ O painel usa uma API local em Node.js para acessar o MySQL. As credenciais ficam
 6. Abra <http://127.0.0.1:3000>.
 
 O login mostra a conta pública de demonstração configurada em `DEMO_USER` e `DEMO_PASSWORD` (por padrão, `visitante` / `qa-demo-publico`). Essas credenciais são públicas de propósito: use apenas para demonstração. Ela exibe exemplos fictícios, não acessa os dados do MySQL e não permite alterações. Sua conta administrativa usa `AUTH_USER` e `AUTH_PASSWORD`. A sessão expira após 8 horas; use **Sair** para encerrá-la antes. O `.env` não deve ser compartilhado nem enviado ao Git.
+
+O limite de tentativas aplica-se somente à conta administrativa. Se ela bloquear durante o teste local, aguarde 15 minutos ou reinicie o servidor (`Ctrl+C` e depois `npm start`) para limpar o bloqueio em memória.
 
 Por padrão, a aplicação inicia somente no próprio computador (`HOST=127.0.0.1`). Para publicar o portfólio, será necessário hospedar o Node.js e o MySQL; configure `HOST=0.0.0.0` somente em uma hospedagem com HTTPS e `COOKIE_SECURE=true`. Os exemplos da conta visitante são dados fixos de demonstração.
 
