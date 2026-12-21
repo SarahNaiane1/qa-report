@@ -1,90 +1,303 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="pt-BR">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Entrar - QA Report</title>
-  <style>
-    :root{font:16px/1.5 system-ui,sans-serif;color:#1b2230;background:#f4f5f7}
-    *{box-sizing:border-box}
-    body{min-height:100vh;margin:0;display:grid;place-items:center;padding:20px}
-    main{width:min(100%,390px);background:#fff;border:1px solid #e3e6ec;border-radius:14px;padding:26px;box-shadow:0 12px 35px #1b223014}
-    h1{font-size:22px;margin:0 0 4px}
-    p{margin:0 0 20px;color:#667085}
-    form,label{display:grid;gap:8px}
-    form{gap:14px}
-    label{font-size:14px}
-    input,button{font:inherit;border:1px solid #e3e6ec;border-radius:8px;padding:10px}
-    button{background:#4f46e5;border-color:#4f46e5;color:#fff;font-weight:600;cursor:pointer}
-    button:disabled{opacity:.6;cursor:wait}
-    .demo{background:#f4f5f7;border:1px solid #e3e6ec;border-radius:8px;padding:12px;margin:0 0 18px;font-size:14px}
-    .demo strong{display:block;color:#1b2230}
-    .demo p{margin:4px 0;color:#475467}
-    .demo button{margin-top:8px;background:#fff;border-color:#c7cbd4;color:#1b2230}
-    #error{min-height:24px;color:#c92a2a;font-size:14px;margin:0}
-    @media(prefers-color-scheme:dark){:root{color:#e8ebf1;background:#0f1218}main{background:#191e28;border-color:#2d3544}p{color:#98a2b3}input{background:#191e28;color:#e8ebf1;border-color:#2d3544}}
-  </style>
-</head>
-<body>
-  <main>
-    <h1>QA Report</h1>
-    <p>Entre para acessar seus relatórios de teste.</p>
-    <section class="demo">
-      <strong>Acesso de demonstração (somente leitura)</strong>
-      <p>Usuário: <code id="demo-user">visitante</code></p>
-      <p>Senha: <code id="demo-password">qa-demo-publico</code></p>
-      <button type="button" id="fill-demo">Preencher acesso de demonstração</button>
-    </section>
-    <form id="login">
-      <label>Usuário
-        <input name="username" autocomplete="username" required maxlength="100">
-      </label>
-      <label>Senha
-        <input name="password" type="password" autocomplete="current-password" required maxlength="256">
-      </label>
-      <p id="error" role="alert"></p>
-      <button type="submit">Entrar</button>
-    </form>
-  </main>
-  <script>
-    const form=document.getElementById('login');
-    const error=document.getElementById('error');
-    let demo={username:'visitante',password:'qa-demo-publico'};
-    fetch('/api/auth/demo-info').then(r=>r.json()).then(info=>{
-      demo=info;
-      document.getElementById('demo-user').textContent=info.username;
-      document.getElementById('demo-password').textContent=info.password;
-    });
-    document.getElementById('fill-demo').addEventListener('click',()=>{
-      form.elements.username.value=demo.username;
-      form.elements.password.value=demo.password;
-    });
-    fetch('/api/auth/session').then(r=>r.json()).then(s=>{if(s.authenticated)location.replace('/')});
-    form.addEventListener('submit',async e=>{
-      e.preventDefault();
-      const button=form.querySelector('button');
-      button.disabled=true;
-      error.textContent='';
-      try{
-        const response=await fetch('/api/auth/login',{
-          method:'POST',
-          headers:{'Content-Type':'application/json'},
-          body:JSON.stringify({
-            username:form.elements.username.value,
-            password:form.elements.password.value
-          })
-        });
-        if(!response.ok){
-          const result=await response.json();
-          throw new Error(result.error||'Não foi possível entrar.');
-        }
-        location.replace('/');
-      }catch(err){
-        error.textContent=err.message;
-      }finally{
-        button.disabled=false;
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Entrar - QA Report</title>
+    <style>
+      :root {
+        font:
+          16px/1.5 system-ui,
+          sans-serif;
+        color: #1b2230;
+        background: #eef0fb;
+        --card: #fff;
+        --mut: #667085;
+        --ln: #e3e6ec;
+        --ac: #4f46e5;
+        --soft: #eef2ff;
       }
-    });
-  </script>
-</body>
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        min-height: 100vh;
+        margin: 0;
+        display: grid;
+        place-items: center;
+        padding: 20px;
+        background:
+          radial-gradient(circle at 10% 10%, #c7d2fe 0, transparent 40%),
+          radial-gradient(circle at 90% 90%, #e9d5ff 0, transparent 40%);
+      }
+      .shell {
+        width: min(100%, 880px);
+        display: grid;
+        grid-template-columns: 1.05fr 1fr;
+        background: var(--card);
+        border-radius: 20px;
+        overflow: hidden;
+        box-shadow: 0 24px 60px #312e8133;
+      }
+      aside {
+        background: linear-gradient(150deg, #4f46e5, #7c3aed);
+        color: #fff;
+        padding: 36px;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        gap: 22px;
+      }
+      aside h2 {
+        font-size: 28px;
+        line-height: 1.25;
+        margin: 0;
+      }
+      aside ul {
+        list-style: none;
+        padding: 0;
+        margin: 0;
+        display: grid;
+        gap: 10px;
+      }
+      aside li {
+        display: flex;
+        align-items: flex-start;
+      }
+      aside li::before {
+        content: '✓';
+        flex: none;
+        display: inline-grid;
+        place-items: center;
+        width: 22px;
+        height: 22px;
+        margin-right: 10px;
+        border-radius: 50%;
+        background: #ffffff33;
+        font-size: 13px;
+      }
+      .status {
+        display: flex;
+        gap: 8px;
+        flex-wrap: wrap;
+      }
+      .status span {
+        background: #fff;
+        border-radius: 99px;
+        padding: 4px 12px;
+        font-size: 13px;
+        font-weight: 600;
+      }
+      main {
+        padding: 36px;
+      }
+      h1 {
+        font-size: 24px;
+        margin: 0 0 4px;
+      }
+      p {
+        margin: 0 0 20px;
+        color: var(--mut);
+      }
+      form,
+      label {
+        display: grid;
+        gap: 8px;
+      }
+      form {
+        gap: 14px;
+      }
+      label {
+        font-size: 14px;
+      }
+      input,
+      button {
+        font: inherit;
+        color: inherit;
+        background: var(--card);
+        border: 1px solid var(--ln);
+        border-radius: 10px;
+        padding: 11px;
+      }
+      input:focus {
+        outline: 3px solid #818cf866;
+        border-color: var(--ac);
+      }
+      button {
+        background: var(--ac);
+        border-color: var(--ac);
+        color: #fff;
+        font-weight: 600;
+        cursor: pointer;
+      }
+      button:hover:not(:disabled) {
+        filter: brightness(1.12);
+      }
+      button:disabled {
+        opacity: 0.6;
+        cursor: wait;
+      }
+      .demo {
+        background: var(--soft);
+        border-radius: 12px;
+        padding: 14px;
+        margin: 22px 0 0;
+        font-size: 14px;
+      }
+      .demo strong {
+        display: block;
+        margin-bottom: 4px;
+      }
+      .demo p {
+        margin: 0;
+        font-size: 13px;
+      }
+      .demo button {
+        width: 100%;
+        margin-top: 10px;
+        background: transparent;
+        color: var(--ac);
+      }
+      #error {
+        min-height: 24px;
+        color: #c92a2a;
+        font-size: 14px;
+        margin: 0;
+      }
+      @media (max-width: 720px) {
+        .shell {
+          grid-template-columns: 1fr;
+          max-width: 420px;
+        }
+        aside {
+          padding: 24px;
+          gap: 14px;
+        }
+        aside h2 {
+          font-size: 21px;
+        }
+        aside ul {
+          display: none;
+        }
+        main {
+          padding: 24px;
+        }
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          color: #e8ebf1;
+          background: #0f1218;
+          --card: #191e28;
+          --mut: #98a2b3;
+          --ln: #2d3544;
+          --soft: #232a3b;
+        }
+        body {
+          background-image:
+            radial-gradient(circle at 10% 10%, #312e81 0, transparent 40%),
+            radial-gradient(circle at 90% 90%, #4c1d95 0, transparent 40%);
+        }
+        .demo button {
+          color: #a5b4fc;
+          border-color: #818cf8;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="shell">
+      <aside>
+        <h2>Seus testes organizados em um só lugar</h2>
+        <ul>
+          <li>Casos de teste, evidências e bugs</li>
+          <li>Importa Playwright, Cypress e Robot Framework</li>
+          <li>Aceita JUnit XML: pytest, Jest, TestNG, Newman e outras</li>
+          <li>Relatórios em PDF e Excel</li>
+        </ul>
+        <div class="status" aria-hidden="true">
+          <span style="color: #15803d">● Passou</span><span style="color: #c92a2a">● Falhou</span
+          ><span style="color: #92600a">● Bloqueado</span
+          ><span style="color: #5b6478">● Não executado</span
+          ><span style="color: #c2410c">● Em correção</span
+          ><span style="color: #0369a1">● Em reteste</span
+          ><span style="color: #8b5e3c">● Não se aplica</span>
+        </div>
+      </aside>
+      <main>
+        <h1>QA Report</h1>
+        <p>Entre para acessar seus relatórios de teste.</p>
+        <form id="login">
+          <label
+            >Usuário
+            <input name="username" autocomplete="username" required maxlength="100" />
+          </label>
+          <label
+            >Senha
+            <input
+              name="password"
+              type="password"
+              autocomplete="current-password"
+              required
+              maxlength="256"
+            />
+          </label>
+          <p id="error" role="alert"></p>
+          <button type="submit">Entrar</button>
+        </form>
+        <section class="demo">
+          <strong>Só quer conhecer? (somente leitura)</strong>
+          <p>Usuário: <code id="demo-user">visitante</code></p>
+          <p>Senha: <code id="demo-password">qa-demo-publico</code></p>
+          <button type="button" id="fill-demo">Entrar como visitante</button>
+        </section>
+      </main>
+    </div>
+    <script>
+      const form = document.getElementById('login');
+      const error = document.getElementById('error');
+      let demo = { username: 'visitante', password: 'qa-demo-publico' };
+      fetch('/api/auth/demo-info')
+        .then((r) => r.json())
+        .then((info) => {
+          demo = info;
+          document.getElementById('demo-user').textContent = info.username;
+          document.getElementById('demo-password').textContent = info.password;
+        });
+      document.getElementById('fill-demo').addEventListener('click', () => {
+        form.elements.username.value = demo.username;
+        form.elements.password.value = demo.password;
+        form.requestSubmit();
+      });
+      fetch('/api/auth/session')
+        .then((r) => r.json())
+        .then((s) => {
+          if (s.authenticated) location.replace('/');
+        });
+      form.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const button = form.querySelector('button');
+        button.disabled = true;
+        error.textContent = '';
+        try {
+          const response = await fetch('/api/auth/login', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              username: form.elements.username.value,
+              password: form.elements.password.value,
+            }),
+          });
+          if (!response.ok) {
+            const result = await response.json();
+            throw new Error(result.error || 'Não foi possível entrar.');
+          }
+          location.replace('/');
+        } catch (err) {
+          error.textContent = err.message;
+        } finally {
+          button.disabled = false;
+        }
+      });
+    </script>
+  </body>
 </html>
