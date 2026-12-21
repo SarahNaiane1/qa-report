@@ -18,6 +18,8 @@ const sessions = new Map();
 const loginAttempts = new Map();
 const passwordSalt = crypto.randomBytes(16);
 const passwordHash = authPassword ? crypto.scryptSync(authPassword, passwordSalt, 64) : null;
+const demoPasswordSalt = crypto.randomBytes(16);
+const demoPasswordHash = demoPassword ? crypto.scryptSync(demoPassword, demoPasswordSalt, 64) : null;
 const demoProject = {
   id: '00000000-0000-4000-8000-000000000001',
   proj: { nome: 'Loja virtual (demonstração)', versao: 'Sprint 12', amb: 'Homologação', resp: 'Equipe QA' }
@@ -81,9 +83,8 @@ const pool = mysql.createPool({
   user: process.env.DB_USER || 'qa_report',
   password: process.env.DB_PASSWORD || '',
   database: process.env.DB_NAME || 'qa_report',
-  allowPublicKeyRetrieval: true,
   waitForConnections: true,
-  connectionLimit: 10,
+  connectionLimit: Number(process.env.DB_CONNECTION_LIMIT || 3),
   charset: 'utf8mb4'
 });
 
@@ -145,9 +146,7 @@ app.get('/api/auth/demo-info', (_req, res) => {
 app.post('/api/auth/login', (req, res) => {
   const now = Date.now();
   const key = getClientKey(req);
-  const { username, password } = req.body || {};
-  const administrativeAttempt = typeof username === 'string' && username === authUser;
-  let attempt = administrativeAttempt ? loginAttempts.get(key) : null;
+  let attempt = loginAttempts.get(key);
   if (attempt && now - attempt.lastAttempt >= 15 * 60 * 1000) {
     loginAttempts.delete(key);
     attempt = null;
@@ -157,24 +156,24 @@ app.post('/api/auth/login', (req, res) => {
     return res.status(429).json({ error: 'Muitas tentativas. Aguarde 15 minutos e tente novamente.' });
   }
 
+  const { username, password } = req.body || {};
   const validInput = typeof username === 'string' && username.length <= 100 &&
     typeof password === 'string' && password.length <= 256;
   const adminLogin = validInput && username === authUser && passwordHash &&
     crypto.timingSafeEqual(crypto.scryptSync(password, passwordSalt, 64), passwordHash);
-  const demoLogin = validInput && username === demoUser && password === demoPassword;
+  const demoLogin = validInput && username === demoUser && demoPasswordHash &&
+    crypto.timingSafeEqual(crypto.scryptSync(password, demoPasswordSalt, 64), demoPasswordHash);
   if (!adminLogin && !demoLogin) {
-    if (administrativeAttempt) {
-      const failures = (attempt?.failures || 0) + 1;
-      loginAttempts.set(key, {
-        failures,
-        blockedUntil: failures >= 5 ? now + 15 * 60 * 1000 : 0,
-        lastAttempt: now
-      });
-    }
+    const failures = (attempt?.failures || 0) + 1;
+    loginAttempts.set(key, {
+      failures,
+      blockedUntil: failures >= 5 ? now + 15 * 60 * 1000 : 0,
+      lastAttempt: now
+    });
     return res.status(401).json({ error: 'Usuário ou senha inválidos.' });
   }
 
-  if (adminLogin) loginAttempts.delete(key);
+  loginAttempts.delete(key);
   const token = crypto.randomBytes(32).toString('base64url');
   sessions.set(token, { expiresAt: now + sessionLifetime, role: demoLogin ? 'demo' : 'admin' });
   res.set('Set-Cookie', `${sessionCookie}=${token}; ${cookieOptions(sessionLifetime / 1000)}`);
@@ -361,7 +360,6 @@ async function start() {
   if (authUser === demoUser) {
     throw new Error('AUTH_USER e DEMO_USER precisam ser diferentes.');
   }
-  await pool.query('SELECT 1');
   setInterval(() => {
     const now = Date.now();
     for (const [token, session] of sessions) {
@@ -372,11 +370,14 @@ async function start() {
     }
   }, 15 * 60 * 1000).unref();
   app.listen(port, host, () => {
-    console.log(`QA Report disponível em http://127.0.0.1:${port}`);
+    console.log(`QA Report disponível em http://${host}:${port}`);
   });
+  pool.query('SELECT 1')
+    .then(() => console.log('Conectado ao MySQL.'))
+    .catch(error => console.error('Sem conexão com o MySQL:', error.code, error.message));
 }
 
 start().catch(error => {
-  console.error('Não foi possível conectar ao MySQL. Verifique o serviço e o arquivo .env.', error.message);
+  console.error('Não foi possível iniciar o servidor:', error.message);
   process.exitCode = 1;
 });
