@@ -1,90 +1,203 @@
 <!DOCTYPE html>
-<html lang="pt-BR">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Entrar - QA Report</title>
-  <style>
-    :root{font:16px/1.5 system-ui,sans-serif;color:#1b2230;background:#f4f5f7}
-    *{box-sizing:border-box}
-    body{min-height:100vh;margin:0;display:grid;place-items:center;padding:20px}
-    main{width:min(100%,390px);background:#fff;border:1px solid #e3e6ec;border-radius:14px;padding:26px;box-shadow:0 12px 35px #1b223014}
-    h1{font-size:22px;margin:0 0 4px}
-    p{margin:0 0 20px;color:#667085}
-    form,label{display:grid;gap:8px}
-    form{gap:14px}
-    label{font-size:14px}
-    input,button{font:inherit;border:1px solid #e3e6ec;border-radius:8px;padding:10px}
-    button{background:#4f46e5;border-color:#4f46e5;color:#fff;font-weight:600;cursor:pointer}
-    button:disabled{opacity:.6;cursor:wait}
-    .demo{background:#f4f5f7;border:1px solid #e3e6ec;border-radius:8px;padding:12px;margin:0 0 18px;font-size:14px}
-    .demo strong{display:block;color:#1b2230}
-    .demo p{margin:4px 0;color:#475467}
-    .demo button{margin-top:8px;background:#fff;border-color:#c7cbd4;color:#1b2230}
-    #error{min-height:24px;color:#c92a2a;font-size:14px;margin:0}
-    @media(prefers-color-scheme:dark){:root{color:#e8ebf1;background:#0f1218}main{background:#191e28;border-color:#2d3544}p{color:#98a2b3}input{background:#191e28;color:#e8ebf1;border-color:#2d3544}}
-  </style>
-</head>
-<body>
-  <main>
-    <h1>QA Report</h1>
-    <p>Entre para acessar seus relatórios de teste.</p>
-    <section class="demo">
-      <strong>Acesso de demonstração (somente leitura)</strong>
-      <p>Usuário: <code id="demo-user">visitante</code></p>
-      <p>Senha: <code id="demo-password">qa-demo-publico</code></p>
-      <button type="button" id="fill-demo">Preencher acesso de demonstração</button>
-    </section>
-    <form id="login">
-      <label>Usuário
-        <input name="username" autocomplete="username" required maxlength="100">
-      </label>
-      <label>Senha
-        <input name="password" type="password" autocomplete="current-password" required maxlength="256">
-      </label>
-      <p id="error" role="alert"></p>
-      <button type="submit">Entrar</button>
-    </form>
-  </main>
-  <script>
-    const form=document.getElementById('login');
-    const error=document.getElementById('error');
-    let demo={username:'visitante',password:'qa-demo-publico'};
-    fetch('/api/auth/demo-info').then(r=>r.json()).then(info=>{
-      demo=info;
-      document.getElementById('demo-user').textContent=info.username;
-      document.getElementById('demo-password').textContent=info.password;
-    });
-    document.getElementById('fill-demo').addEventListener('click',()=>{
-      form.elements.username.value=demo.username;
-      form.elements.password.value=demo.password;
-    });
-    fetch('/api/auth/session').then(r=>r.json()).then(s=>{if(s.authenticated)location.replace('/')});
-    form.addEventListener('submit',async e=>{
-      e.preventDefault();
-      const button=form.querySelector('button');
-      button.disabled=true;
-      error.textContent='';
-      try{
-        const response=await fetch('/api/auth/login',{
-          method:'POST',
-          headers:{'Content-Type':'application/json'},
-          body:JSON.stringify({
-            username:form.elements.username.value,
-            password:form.elements.password.value
-          })
-        });
-        if(!response.ok){
-          const result=await response.json();
-          throw new Error(result.error||'Não foi possível entrar.');
-        }
-        location.replace('/');
-      }catch(err){
-        error.textContent=err.message;
-      }finally{
-        button.disabled=false;
-      }
-    });
-  </script>
-</body>
-</html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>QA Report - Casos de Teste</title>
+<meta name="claude:search" content="Gerenciador de casos de teste com execução, evidências, bugs e relatório de QA. Permite cadastrar casos, marcar status, ver métricas e pirâmide de testes e exportar em PDF ou CSV. Painel em português, parecido com ferramentas de test management.">
+<style>
+:root{--bg:#f4f5f7;--card:#fff;--tx:#1b2230;--mut:#667085;--ln:#e3e6ec;--ac:#4f46e5;--ok:#15803d;--er:#c92a2a;--wa:#b7791f;--na:#8a94a6}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#0f1218;--card:#191e28;--tx:#e8ebf1;--mut:#98a2b3;--ln:#2d3544;--ac:#818cf8;--ok:#4ade80;--er:#f87171;--wa:#fbbf24;--na:#8a94a6}}
+:root[data-theme=dark]{--bg:#0f1218;--card:#191e28;--tx:#e8ebf1;--mut:#98a2b3;--ln:#2d3544;--ac:#818cf8;--ok:#4ade80;--er:#f87171;--wa:#fbbf24;--na:#8a94a6}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.5 system-ui,sans-serif}
+button,input,select,textarea{font:inherit;color:inherit;background:var(--card);border:1px solid var(--ln);border-radius:8px;padding:8px 10px}
+button{cursor:pointer}.p{background:var(--ac);border-color:var(--ac);color:var(--bg);font-weight:600}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style><style>body[data-mode=demo] #imp,body[data-mode=demo] #novo,body[data-mode=demo] #r-novo,body[data-mode=demo] #r-excluir,body[data-mode=demo] #lista .ac{display:none!important}</style></head><body>
+<style>.w{max-width:1100px;margin:auto;padding:24px 16px 60px}header{display:flex;gap:10px;align-items:center;flex-wrap:wrap}header h1{font-size:22px;margin:0;flex:1;min-width:200px}.sub{color:var(--mut);margin:4px 0 18px}.sub.warning{color:var(--wa);background:color-mix(in srgb,var(--wa) 10%,transparent);border:1px solid color-mix(in srgb,var(--wa) 35%,transparent);border-radius:8px;padding:8px 10px}.reports{display:flex;gap:8px;align-items:end;margin-bottom:12px}.reports label{display:grid;gap:4px;font-size:12px;color:var(--mut);flex:1;max-width:420px}.reports select{width:100%}.proj{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:8px}.proj label{display:grid;gap:4px;font-size:12px;color:var(--mut)}.proj input{color:var(--tx)}</style>
+<div class="w">
+<header><h1>QA Report</h1><button id="imp">Importar resultados</button><input id="imparq" type="file" accept=".json,.xml" multiple hidden><button id="xls">Exportar Excel</button><button id="pdf">Exportar PDF</button><button class="p" id="novo">+ Novo caso</button><button id="sair">Sair</button></header>
+<p class="sub" id="aviso">Casos de teste, execução, evidências e bugs em um só lugar.</p>
+<div class="reports"><label>Projeto / relatório<select id="r-lista"></select></label><button id="r-novo">+ Novo relatório</button><button id="r-excluir">Excluir relatório</button></div>
+<div class="proj">
+<label>Projeto<input id="p-nome" placeholder="Ex.: E-commerce"></label>
+<label>Versão / Sprint<input id="p-versao" placeholder="Ex.: Sprint 24"></label>
+<label>Ambiente<input id="p-amb" placeholder="Ex.: Homologação"></label>
+<label>Responsável<input id="p-resp" placeholder="Seu nome"></label>
+</div>
+<style>.kp{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin:18px 0}.k{background:var(--card);border:1px solid var(--ln);border-radius:12px;padding:12px}.k b{font-size:26px;display:block;font-variant-numeric:tabular-nums}.k span{font-size:12px;color:var(--mut)}.gr{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:10px}.box{background:var(--card);border:1px solid var(--ln);border-radius:12px;padding:14px}.box h3{margin:0 0 12px;font-size:14px}.bar{display:grid;grid-template-columns:105px 1fr 28px;gap:8px;align-items:center;font-size:13px;margin:8px 0}.bar i{height:12px;border-radius:6px;display:block}.py{display:grid;gap:6px;justify-items:center}.py div{background:var(--ac);color:var(--bg);border-radius:7px;text-align:center;padding:7px 4px;font-size:13px}</style>
+<div class="kp" id="kpis"></div>
+<div class="gr"><div class="box"><h3>Resultado da execução</h3><div id="dist"></div></div><div class="box"><h3>Pirâmide de testes</h3><div class="py" id="pir"></div></div></div>
+<style>.fl{display:flex;gap:8px;margin:20px 0 10px;flex-wrap:wrap}.fl input{flex:1;min-width:180px}.it{background:var(--card);border:1px solid var(--ln);border-left:4px solid var(--c);border-radius:10px;margin-bottom:8px}.it summary{padding:12px;cursor:pointer;display:flex;gap:10px;align-items:center;flex-wrap:wrap}.it summary b{flex:1;min-width:150px}.tag{font-size:12px;color:var(--mut)}.st{font-size:12px;font-weight:600;color:var(--c)}.bd{padding:0 14px 14px;display:grid;gap:10px}.bd h4{margin:0;font-size:12px;color:var(--mut)}.bd p{margin:2px 0 0;white-space:pre-wrap;overflow-wrap:anywhere}.bd img{max-width:100%;border-radius:8px;border:1px solid var(--ln)}.ac{display:flex;gap:6px;flex-wrap:wrap}.ac button{font-size:13px;padding:6px 10px}.vz{text-align:center;color:var(--mut);padding:32px}</style>
+<div class="fl"><input id="busca" placeholder="Buscar caso..."><select id="f-st"><option value="">Todos os status</option></select></div>
+<div id="lista"><div class="vz">Carregando...</div></div>
+</div>
+<style>dialog{background:var(--card);color:var(--tx);border:1px solid var(--ln);border-radius:14px;width:min(620px,calc(100% - 24px));padding:20px}dialog::backdrop{background:#0008}dialog form{display:grid;gap:10px}dialog label{display:grid;gap:4px;font-size:12px;color:var(--mut)}dialog label>*{color:var(--tx);width:100%}.c2{display:grid;grid-template-columns:1fr 1fr;gap:10px}@media(max-width:480px){.c2{grid-template-columns:1fr}}</style>
+<dialog id="dlg"><form id="form">
+<label>Título *<input id="titulo" required placeholder="Login com credenciais válidas"></label>
+<div class="c2"><label>Módulo<input id="modulo" placeholder="Autenticação"></label><label>Tipo<select id="tipo"><option>E2E</option><option>Integração</option><option>Unitário</option></select></label>
+<label>Prioridade<select id="prio"><option>Alta</option><option selected>Média</option><option>Baixa</option></select></label><label>Status<select id="status"></select></label></div>
+<label>Pré-condições<textarea id="pre" rows="2"></textarea></label>
+<label>Passos<textarea id="passos" rows="4" placeholder="1. Acessar a página de login"></textarea></label>
+<label>Resultado esperado<textarea id="esperado" rows="2"></textarea></label>
+<label>Resultado obtido<textarea id="obtido" rows="2"></textarea></label>
+<label>Bug (descrição, severidade, link)<textarea id="bug" rows="2"></textarea></label>
+<label>Evidência (imagem)<input id="arq" type="file" accept="image/*"></label>
+<label id="rmimg" style="display:none;grid-auto-flow:column;justify-content:start"><span>Remover evidência atual</span><input id="rm" type="checkbox" style="width:auto"></label>
+<div class="ac" style="display:flex;gap:8px;justify-content:end"><button type="button" id="cancel">Cancelar</button><button class="p">Salvar</button></div>
+</form></dialog>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+<script>
+const $=i=>document.getElementById(i),S={'Passou':'var(--ok)','Falhou':'var(--er)','Bloqueado':'var(--wa)','Não executado':'var(--na)'};
+const F=['titulo','modulo','tipo','prio','status','pre','passos','esperado','obtido','bug'],P=['nome','versao','amb','resp'];
+let casos=[],relatorios=[],relatorioAtivo=null,dl=null,edit=null,pronto=false;
+const semEx=s=>String(s??'').replace(/^\s*(\[exemplo\]\s*)+/i,'');
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+for(const s in S){$('status').add(new Option(s,s,s=='Não executado',s=='Não executado'));$('f-st').add(new Option(s))}
+const msg=(t,tipo='')=>{$('aviso').textContent=t;$('aviso').className='sub'+(tipo=='warning'?' warning':'')};
+const novoId=()=>crypto.randomUUID();
+const local={get(){try{return JSON.parse(localStorage.getItem('qa-report'))||{}}catch{return{}}},set(){try{localStorage.setItem('qa-report',JSON.stringify({activeId:relatorioAtivo?.id}))}catch{msg('Não foi possível salvar a seleção neste navegador.')}}};
+async function api(url,options={}){const r=await fetch(url,{headers:{'Content-Type':'application/json'},...options});if(r.status==401){location.replace('/login');throw Error('Sessão encerrada.')}if(!r.ok){let e;try{e=await r.json()}catch{}throw Error(e?.error||`Erro HTTP ${r.status}`)}return r.status==204?null:r.json()}
+const proj=()=>Object.fromEntries(P.map(k=>[k,$('p-'+k).value]));
+function atualizarRelatorioAtivo(){if(!relatorioAtivo)return;relatorioAtivo.proj=proj();relatorioAtivo.casos=casos}
+function renderRelatorios(){const sel=$('r-lista');sel.innerHTML=relatorios.map(r=>`<option value="${esc(r.id)}">${esc(r.proj?.nome||'Projeto sem nome')}</option>`).join('');sel.value=relatorioAtivo?.id||'';$('r-excluir').disabled=relatorios.length<=1}
+async function trocarRelatorio(id){const destino=relatorios.find(r=>r.id==id)||relatorios[0];if(!destino)return;if(relatorioAtivo&&relatorioAtivo.id!=destino.id){atualizarRelatorioAtivo();await api('/api/projects/'+encodeURIComponent(relatorioAtivo.id),{method:'PUT',body:JSON.stringify({proj:relatorioAtivo.proj})})}const novosCasos=await api('/api/projects/'+encodeURIComponent(destino.id)+'/cases');relatorioAtivo=destino;casos=novosCasos;relatorioAtivo.casos=casos;P.forEach(k=>$('p-'+k).value=relatorioAtivo.proj?.[k]||'');renderRelatorios();render();local.set()}
+async function salvar(c){if(!relatorioAtivo)return;const i=casos.findIndex(x=>x.id==c.id);c.projectId=relatorioAtivo.id;if(i<0)casos.push(c);else casos[i]=c;atualizarRelatorioAtivo();render();
+ try{await api('/api/projects/'+encodeURIComponent(relatorioAtivo.id)+'/cases/'+encodeURIComponent(c.id),{method:'PUT',body:JSON.stringify(c)})}catch(e){msg('Erro ao salvar: '+e.message,'warning')}}
+async function apagar(id){if(!relatorioAtivo)return;try{await api('/api/projects/'+encodeURIComponent(relatorioAtivo.id)+'/cases/'+encodeURIComponent(id),{method:'DELETE'});casos=casos.filter(x=>x.id!=id);atualizarRelatorioAtivo();render()}catch(e){msg('Erro ao excluir: '+e.message,'warning')}}
+function render(){
+ casos.forEach(c=>c.titulo=semEx(c.titulo));
+ const n=casos.length,ct=s=>casos.filter(c=>c.status==s).length,ex=n-ct('Não executado');
+ $('kpis').innerHTML=[['Total de casos',n],['Executados',ex+' de '+n],['Sucesso: '+ct('Passou')+' de '+n+' casos',n?Math.round(ct('Passou')/n*100)+'%':'—'],['Falhas',ct('Falhou')],['Bugs registrados',casos.filter(c=>c.bug?.trim()).length]].map(([l,v])=>`<div class="k"><b>${v}</b><span>${l}</span></div>`).join('');
+ $('dist').innerHTML=Object.entries(S).map(([s,c])=>`<div class="bar"><span>${s}</span><span><i style="width:${n?ct(s)/n*100:0}%;background:${c}"></i></span><span>${ct(s)}</span></div>`).join('');
+ $('pir').innerHTML=[['E2E',50],['Integração',75],['Unitário',100]].map(([t,w])=>`<div style="width:${w}%">${t}: ${casos.filter(c=>c.tipo==t).length}</div>`).join('');
+ const q=$('busca').value.toLowerCase(),fs=$('f-st').value;
+ const v=casos.filter(c=>(!fs||c.status==fs)&&(c.titulo+c.modulo).toLowerCase().includes(q)).sort((a,b)=>a.criado-b.criado);
+ const ab=new Set([...document.querySelectorAll('.it[open]')].map(e=>e.dataset.id));
+ $('lista').innerHTML=v.map(c=>`<details class="it" data-id="${esc(c.id)}" ${ab.has(c.id)?'open':''} style="--c:${S[c.status]||S['Não executado']}"><summary><span class="tag">CT-${String(ord().indexOf(c)+1).padStart(3,'0')}</span><b>${esc(c.titulo)}</b><span class="tag">${esc([c.modulo,c.tipo,c.prio].filter(Boolean).join(' · '))}</span><span class="st">${esc(c.status)}</span></summary><div class="bd">${[['pre','Pré-condições'],['passos','Passos'],['esperado','Resultado esperado'],['obtido','Resultado obtido'],['ex','Executado em'],['bug','Bug']].map(([k,l])=>[k=='pre'?pre(c):k=='obtido'?obt(c):k=='ex'?dt(exe(c)):c[k],l]).filter(([v])=>v).map(([v,l])=>`<div><h4>${l}</h4><p>${esc(v)}</p></div>`).join('')}${/^data:image\/jpeg;base64,[\w+/=]+$/.test(c.img||'')?`<div><h4>Evidência</h4><img src="${c.img}" alt="Evidência"></div>`:''}<div class="ac">${Object.keys(S).map(s=>`<button data-s="${s}">${s}</button>`).join('')}<button data-a="e">Editar</button><button data-a="x">Excluir</button></div></div></details>`).join('')||(n?'<div class="vz">Nenhum caso com esse filtro.</div>':pronto?'<div class="vz">Nenhum caso ainda.<br><br><button id="ex">Carregar 4 casos de exemplo</button></div>':'<div class="vz">Carregando...</div>');
+}
+function abrir(c){edit=c;$('form').reset();if(c)F.forEach(k=>$(k).value=c[k]||'');$('rmimg').style.display=c?.img?'grid':'none';$('dlg').showModal()}
+function comprimir(f){return new Promise((ok,no)=>{const im=new Image,u=URL.createObjectURL(f);im.onload=()=>{const k=Math.min(1,800/Math.max(im.width,im.height)),cv=document.createElement('canvas');cv.width=im.width*k;cv.height=im.height*k;const x=cv.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,cv.width,cv.height);x.drawImage(im,0,0,cv.width,cv.height);URL.revokeObjectURL(u);ok(cv.toDataURL('image/jpeg',.6))};im.onerror=no;im.src=u})}
+$('form').onsubmit=async e=>{e.preventDefault();if(!pronto)return;const c={id:edit?.id||crypto.randomUUID(),criado:edit?.criado||Date.now(),img:$('rm').checked?'':edit?.img||''};F.forEach(k=>c[k]=$(k).value);c.exec=c.status=='Não executado'?0:edit?.status==c.status&&edit.exec||Date.now();const f=$('arq').files[0];if(f)try{c.img=await comprimir(f)}catch{msg('Não consegui ler essa imagem.')}$('dlg').close();salvar(c)};
+$('cancel').onclick=()=>$('dlg').close();$('novo').onclick=()=>abrir(null);
+$('sair').onclick=async()=>{try{await api('/api/auth/logout',{method:'POST'});location.replace('/login')}catch(e){msg('Não foi possível sair: '+e.message,'warning')}};
+$('busca').oninput=$('f-st').onchange=render;
+P.forEach(k=>$('p-'+k).onchange=async()=>{if(!pronto||!relatorioAtivo)return;atualizarRelatorioAtivo();renderRelatorios();try{await api('/api/projects/'+encodeURIComponent(relatorioAtivo.id),{method:'PUT',body:JSON.stringify({proj:relatorioAtivo.proj})});local.set()}catch(e){msg('Erro ao salvar o projeto: '+e.message,'warning')}});
+$('r-lista').onchange=e=>{if(e.target.value)trocarRelatorio(e.target.value).catch(err=>msg('Erro ao trocar o relatório: '+err.message,'warning'))};
+$('r-novo').onclick=async()=>{const nome=prompt('Nome do novo projeto / relatório');if(!nome?.trim())return;const r={id:novoId(),proj:{nome:nome.trim(),versao:'',amb:'',resp:''},casos:[]};try{await api('/api/projects',{method:'POST',body:JSON.stringify({id:r.id,proj:r.proj})});relatorios.push(r);await trocarRelatorio(r.id);msg('Novo relatório criado.')}catch(e){msg('Erro ao criar o projeto: '+e.message,'warning')}};
+$('r-excluir').onclick=async()=>{if(relatorios.length<=1)return;const nome=relatorioAtivo?.proj?.nome||'este relatório';if(!confirm(`Excluir "${nome}" e todos os casos dele?`))return;try{await api('/api/projects/'+encodeURIComponent(relatorioAtivo.id),{method:'DELETE'});relatorios=relatorios.filter(r=>r.id!=relatorioAtivo.id);relatorioAtivo=null;await trocarRelatorio(relatorios[0].id);msg('Relatório excluído.')}catch(e){msg('Erro ao excluir o relatório: '+e.message,'warning')}};
+let del=null;
+$('lista').onclick=e=>{const b=e.target.closest('button');if(!b)return;
+ if(b.id=='ex'){const t=Date.now();[['Login com credenciais válidas','Autenticação','E2E','Alta','Passou','1. Acessar /login\n2. Informar e-mail e senha válidos\n3. Clicar em Entrar','Usuário é levado ao dashboard',''],['Login com senha incorreta','Autenticação','E2E','Alta','Falhou','1. Acessar /login\n2. Informar senha errada\n3. Clicar em Entrar','Exibir mensagem de credenciais inválidas','Alta: tela fica em loading infinito'],['Cálculo do frete','Checkout','Unitário','Média','Passou','1. Informar CEP válido','Valor do frete calculado',''],['Integração com gateway de pagamento','Pagamento','Integração','Alta','Bloqueado','1. Enviar pedido ao sandbox','Pedido aprovado','']].forEach((a,i)=>salvar({id:crypto.randomUUID(),criado:t+i,titulo:a[0],modulo:a[1],tipo:a[2],prio:a[3],status:a[4],passos:a[5],esperado:a[6],bug:a[7],pre:'',obtido:'',img:''}));return}
+ const c=casos.find(x=>x.id==b.closest('.it').dataset.id);
+ if(b.dataset.s)salvar({...c,status:b.dataset.s,exec:b.dataset.s=='Não executado'?0:Date.now()});
+ else if(b.dataset.a=='e')abrir(c);
+ else if(b.dataset.a=='x'){if(del==c.id)apagar(c.id);else{del=c.id;b.textContent='Confirmar exclusão';setTimeout(()=>{del=null;b.textContent='Excluir'},3000)}}};
+const AUTO={'Passou':'Conforme o resultado esperado','Falhou':'Diferente do resultado esperado','Bloqueado':'Não foi possível concluir o teste (bloqueado)','Não executado':''};
+const obt=c=>c.obtido?.trim()||(c.status=='Falhou'&&c.bug?.trim())||AUTO[c.status]||'';
+const exe=c=>c.status=='Não executado'?0:c.exec||c.criado;
+const PRE={'Login com credenciais válidas':'Usuário cadastrado e ativo','Login com senha incorreta':'Usuário cadastrado e ativo','Cálculo do frete':'Produto no carrinho','Integração com gateway de pagamento':'Credenciais do sandbox configuradas'};
+const pre=c=>c.pre?.trim()||PRE[c.titulo]||'Nenhuma';
+const ord=()=>casos.slice().sort((a,b)=>a.criado-b.criado);
+async function baixar(nome,data){if(!dl){const u=URL.createObjectURL(data),a=document.createElement('a');a.href=u;a.download=nome;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),1000);return}try{await dl.save({filename:nome,data})}catch{msg('O download foi cancelado ou bloqueado.')}}
+const ctid=i=>'CT-'+String(i+1).padStart(3,'0');
+const dt=t=>t?new Date(t).toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'}):'';
+const temImg=c=>/^data:image\/jpeg;base64,/.test(c.img||'');
+$('xls').onclick=async()=>{if(!window.ExcelJS){msg('A biblioteca de Excel não carregou.');return}
+ const wb=new ExcelJS.Workbook,p=proj(),L=ord(),ct=s=>L.filter(c=>c.status==s).length,ex=L.length-ct('Não executado');
+ const fill=a=>({type:'pattern',pattern:'solid',fgColor:{argb:a}}),ln={style:'thin',color:{argb:'FFD0D5DD'}},bd={top:ln,left:ln,bottom:ln,right:ln};
+ const C={'Passou':['FFDCFCE7','FF166534'],'Falhou':['FFFEE2E2','FF991B1B'],'Bloqueado':['FFFEF3C7','FF92400E'],'Não executado':['FFF1F5F9','FF475569']};
+ const head=r=>r.eachCell(x=>{x.fill=fill('FF4F46E5');x.font={bold:true,color:{argb:'FFFFFFFF'}};x.alignment={vertical:'middle',horizontal:'center'};x.border=bd});
+ const r1=wb.addWorksheet('Resumo',{views:[{showGridLines:false}]});r1.columns=[{width:38},{width:32},{width:12}];
+ r1.addRow(['Relatório de Testes']).font={bold:true,size:16,color:{argb:'FF4F46E5'}};r1.getRow(1).height=28;r1.addRow([]);
+ head(r1.addRow(['Informações','Valor']));
+ [['Projeto',p.nome||'-'],['Versão / Sprint',p.versao||'-'],['Ambiente',p.amb||'-'],['Responsável',p.resp||'-'],['Gerado em',dt(Date.now())]].forEach(a=>{const r=r1.addRow(a);r.eachCell(x=>x.border=bd);r.getCell(1).font={bold:true}});
+ r1.addRow([]);head(r1.addRow(['Indicador','Quantidade','%']));
+ [['Total de casos',L.length,L.length?1:0],...Object.keys(S).map(s=>[s,ct(s),L.length?ct(s)/L.length:0]),['Taxa de sucesso (sobre o total)',ct('Passou'),L.length?ct('Passou')/L.length:0]].forEach(a=>{const r=r1.addRow(a);r.eachCell(x=>x.border=bd);r.getCell(3).numFmt='0%';r.getCell(2).alignment={horizontal:'center'};if(C[a[0]]){r.getCell(1).fill=fill(C[a[0]][0]);r.getCell(1).font={bold:true,color:{argb:C[a[0]][1]}}}else r.getCell(1).font={bold:true}});
+ const w=wb.addWorksheet('Casos de teste',{views:[{state:'frozen',ySplit:1}],pageSetup:{orientation:'landscape',fitToPage:true,fitToHeight:0}});
+ const H=[['ID',10],['Título',34],['Módulo',20],['Tipo',13],['Prioridade',12],['Status',16],['Pré-condições',28],['Passos',42],['Resultado esperado',34],['Resultado obtido',42],['Bug',38],['Evidência',40],['Criado em',17],['Executado em',17]];
+ w.columns=H.map(h=>({width:h[1]}));head(w.addRow(H.map(h=>h[0])));w.getRow(1).height=24;
+ L.forEach((c,i)=>{const r=w.addRow([ctid(i),c.titulo,c.modulo,c.tipo,c.prio,c.status,pre(c),c.passos,c.esperado,obt(c),c.bug,temImg(c)?'':'Sem evidência',dt(c.criado),dt(exe(c))].map(v=>String(v||'')));
+  if(temImg(c))try{const id=wb.addImage({base64:c.img,extension:'jpeg'}),b=atob(c.img.split(',')[1]);let iw=4,ih=3;for(let j=2;j<b.length;){const m=b.charCodeAt(j+1),n=k=>b.charCodeAt(k)*256+b.charCodeAt(k+1);if(m>=0xc0&&m<=0xc3){ih=n(j+5);iw=n(j+7);break}j+=2+n(j+2)}const f=Math.min(270/iw,180/ih);r.height=ih*f*.75+9;w.addImage(id,{tl:{col:11.03,row:r.number-1+.03},ext:{width:iw*f,height:ih*f},editAs:'oneCell'})}catch{r.getCell(12).value='Não foi possível inserir o print'}
+  r.eachCell({includeEmpty:true},x=>{x.border=bd;x.alignment={vertical:'top',wrapText:true}});
+  const x=r.getCell(6);x.alignment={vertical:'top',horizontal:'center'}});
+ if(L.length){const LS={D:['E2E','Integração','Unitário'],E:['Alta','Média','Baixa'],F:Object.keys(S)};
+  for(const k in LS)for(let n=2;n<=L.length+1;n++)w.getCell(k+n).dataValidation={type:'list',allowBlank:false,formulae:['"'+LS[k].join(',')+'"'],showErrorMessage:true,errorTitle:'Valor inválido',error:'Escolha uma opção da lista.'};
+  w.addConditionalFormatting({ref:'F2:F'+(L.length+1),rules:Object.keys(S).map((s,i)=>({type:'expression',priority:i+1,formulae:['$F2="'+s+'"'],style:{fill:{type:'pattern',pattern:'solid',bgColor:{argb:C[s][0]}},font:{bold:true,color:{argb:C[s][1]}}}}))})}
+ w.autoFilter={from:'A1',to:{row:L.length+1,column:H.length}};
+ baixar('casos-de-teste.xlsx',new Blob([await wb.xlsx.writeBuffer()],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}))};
+$('pdf').onclick=()=>{if(!window.jspdf){msg('A biblioteca de PDF não carregou.');return}
+ const d=new jspdf.jsPDF,p=proj(),L=ord(),ct=s=>L.filter(c=>c.status==s).length,ex=L.length-ct('Não executado'),pc=(a,b)=>b?Math.round(a/b*100)+'%':'-';
+ const t=v=>String(v||'').replace(/[›»]/g,'>').replace(/[“”]/g,'"').replace(/[‘’]/g,"'").replace(/[–—]/g,'-').replace(/→/g,'->').replace(/…/g,'...').replace(/[^\x09\x0a\x0d\x20-\x7e\xa0-\xff]/g,'');
+ let y=18;
+ const tab=(titulo,o)=>{if(y>255){d.addPage();y=18}d.setFontSize(12);d.text(titulo,14,y);d.autoTable({startY:y+3,theme:'grid',headStyles:{fillColor:[79,70,229]},styles:{fontSize:9},...o});y=d.lastAutoTable.finalY+10};
+ d.setFontSize(18);d.text('Relatório de Testes',14,y);y+=12;
+ tab('1. Informações da execução',{body:[['Projeto',t(p.nome)||'-'],['Versão / Sprint',t(p.versao)||'-'],['Ambiente',t(p.amb)||'-'],['Responsável',t(p.resp)||'-'],['Gerado em',dt(Date.now())]],columnStyles:{0:{cellWidth:45,fontStyle:'bold'}}});
+ tab('2. Resumo',{head:[['Indicador','Quantidade','%']],body:[['Total de casos',L.length,''],['Executados',ex,pc(ex,L.length)],['Passou',ct('Passou'),pc(ct('Passou'),L.length)],['Falhou',ct('Falhou'),pc(ct('Falhou'),L.length)],['Bloqueado',ct('Bloqueado'),pc(ct('Bloqueado'),L.length)],['Não executado',ct('Não executado'),pc(ct('Não executado'),L.length)],['Taxa de sucesso (sobre o total)',ct('Passou')+' de '+L.length,pc(ct('Passou'),L.length)]]});
+ tab('3. Resultado por tipo de teste',{head:[['Tipo','Total',...Object.keys(S)]],body:['E2E','Integração','Unitário'].map(k=>{const G=L.filter(c=>c.tipo==k);return[k,G.length,...Object.keys(S).map(s=>G.filter(c=>c.status==s).length)]})});
+ tab('4. Visão geral dos casos',{head:[['ID','Título','Módulo','Prioridade','Status','Executado em']],body:L.map((c,i)=>[ctid(i),t(c.titulo),t(c.modulo),c.prio,c.status,dt(exe(c))||'-']),styles:{fontSize:8}});
+ const B=L.map((c,i)=>[ctid(i),t(c.titulo),c.prio,c.status,t(c.bug)]).filter(r=>r[4].trim());
+ tab('5. Bugs registrados ('+B.length+')',{head:[['ID','Caso','Prioridade','Status','Bug']],body:B.length?B:[[{content:'Nenhum bug registrado.',colSpan:5}]],styles:{fontSize:8}});
+ d.addPage();y=18;d.setFontSize(12);d.text('6. Detalhamento dos casos',14,y);y+=6;
+ L.forEach((c,i)=>{if(y>250){d.addPage();y=18}
+  d.autoTable({startY:y,theme:'grid',head:[[{content:t(`${ctid(i)}  ${c.titulo}  [${c.status}]`),colSpan:2}]],body:[['Módulo',t(c.modulo)],['Tipo',c.tipo],['Prioridade',c.prio],['Executado em',dt(exe(c))],['Pré-condições',t(pre(c))],['Passos',t(c.passos)],['Resultado esperado',t(c.esperado)],['Resultado obtido',t(obt(c))],['Bug',t(c.bug)],['Evidência',temImg(c)?'Imagem abaixo':'Sem evidência']].map(r=>[r[0],r[1]||'-']),columnStyles:{0:{cellWidth:45,fontStyle:'bold'}},headStyles:{fillColor:[51,65,85]},styles:{fontSize:9}});
+  y=d.lastAutoTable.finalY+4;
+  if(temImg(c))try{const q=d.getImageProperties(c.img),k=Math.min(130/q.width,95/q.height);if(y+q.height*k>280){d.addPage();y=18}d.addImage(c.img,'JPEG',14,y,q.width*k,q.height*k);y+=q.height*k}catch{}
+  y+=6});
+ const N=d.getNumberOfPages();for(let i=1;i<=N;i++){d.setPage(i);d.setFontSize(8);d.text(`${t(p.nome)||'QA Report'} - página ${i} de ${N}`,196,291,{align:'right'})}
+ baixar('relatorio-de-testes.pdf',d.output('blob'))};
+/*IMPORT-START*/
+const limpa=s=>String(s??'').replace(/\u001b\[[0-9;]*m/g,'').trim().slice(0,4000);
+const num=a=>a.map((t,i)=>(i+1)+'. '+t).join('\n').slice(0,8000);
+function acharImgs(s){s=String(s||'');return s.match(/data:image\/(?:png|jpe?g);base64,[A-Za-z0-9+\/=]+|[^\s"'<>|\[\],=]+\.(?:png|jpe?g)/gi)||[]}
+function acharArquivo(r,imgs){const cam=f=>(f.webkitRelativePath||f.name).replace(/\\/g,'/').toLowerCase();
+ for(const ref of [...r.refs].reverse()){
+  const m=/^data:(image\/[a-z]+);base64,(.+)$/i.exec(ref);
+  if(m){try{return new Blob([Uint8Array.from(atob(m[2]),c=>c.charCodeAt(0))],{type:m[1]})}catch{continue}}
+  let seg;try{seg=decodeURIComponent(ref)}catch{seg=ref}
+  seg=seg.replace(/\\/g,'/').toLowerCase().split('/').filter(x=>x&&x!='.'&&x!='..');
+  for(let n=seg.length;n>0;n--){const suf=seg.slice(-n).join('/'),h=imgs.filter(f=>('/'+cam(f)).endsWith('/'+suf));if(h.length==1)return h[0];if(h.length)break}}
+ if(r.status=='Falhou'){const nz=x=>x.normalize('NFD').toLowerCase().replace(/[^a-z0-9]/g,''),k=nz(r.titulo),h=k.length>3?imgs.filter(f=>nz(f.name).includes(k)):[];if(h.length)return h[h.length-1]}
+ return null}
+function lerResultados(txt){const out=[],add=(titulo,modulo,status,erro,passos,refs)=>out.push({titulo:semEx(limpa(titulo))||'Sem nome',modulo:limpa(modulo),status,erro:limpa(erro),passos:passos||'',refs:refs||[]});
+ txt=txt.replace(/^\ufeff/,'').trim();
+ if(txt[0]=='{'){const j=JSON.parse(txt);
+  if(Array.isArray(j.suites)){const w=(s,path)=>{
+    (s.specs||[]).forEach(sp=>(sp.tests||[{}]).forEach(t=>{const rs=t.results||[],r=rs[rs.length-1]||{},ok=t.status=='expected'?r.status=='passed':t.status=='flaky';
+     const st=t.status=='skipped'||!rs.length?'Não executado':ok?'Passou':'Falhou';
+     add(sp.title+(t.projectName?' ['+t.projectName+']':''),path.join(' > '),st,st=='Falhou'?(r.error?.message||r.errors?.[0]?.message||r.status):'',num((r.steps||[]).map(x=>x.title)),(r.attachments||[]).filter(a=>/^image\//.test(a.contentType)).map(a=>a.path||(a.body?'data:'+a.contentType+';base64,'+a.body:'')).filter(Boolean))}));
+    (s.suites||[]).forEach(c=>w(c,[...path,c.title]))};
+   j.suites.forEach(s=>w(s,[s.title]));return out}
+  if(Array.isArray(j.results)){const w=(s,path)=>{const p=s.title?[...path,s.title]:path;
+    (s.tests||[]).forEach(t=>add(t.title,p.join(' > ')||s.file,t.fail||t.state=='failed'?'Falhou':t.pass||t.state=='passed'?'Passou':'Não executado',t.err?.message,'',acharImgs(t.context)));
+    (s.suites||[]).forEach(c=>w(c,p))};
+   j.results.forEach(r=>w(r,[]));return out}
+  throw new Error('JSON não reconhecido')}
+ const x=new DOMParser().parseFromString(txt,'text/xml');
+ if(x.getElementsByTagName('parsererror').length)throw new Error('XML inválido');
+ const root=x.documentElement,all=(e,t)=>[...e.getElementsByTagName(t)],kids=(e,t)=>[...e.children].filter(c=>c.tagName==t);
+ if(root.tagName=='robot'){all(root,'test').forEach(t=>{const s=kids(t,'status')[0],v=s?.getAttribute('status');
+   add(t.getAttribute('name'),t.parentElement.getAttribute('name'),v=='PASS'?'Passou':v=='FAIL'?'Falhou':'Não executado',v=='FAIL'?s.textContent:'',num(kids(t,'kw').map(k=>[k.getAttribute('name'),...all(k,'arg').filter(a=>a.closest('kw')==k).map(a=>a.textContent)].join('  '))),all(t,'msg').flatMap(m=>acharImgs(m.textContent)))});return out}
+ if(/^testsuites?$/.test(root.tagName)){all(root,'testcase').forEach(t=>{const f=kids(t,'failure')[0]||kids(t,'error')[0];
+   add(t.getAttribute('name'),t.getAttribute('classname')||t.parentElement.getAttribute('name'),f?'Falhou':kids(t,'skipped').length?'Não executado':'Passou',f?(f.getAttribute('message')||'')+'\n'+f.textContent:'','',acharImgs(t.textContent))});return out}
+ throw new Error('XML não reconhecido')}
+/*IMPORT-END*/
+$('imp').onclick=()=>{if(!pronto){msg('Aguarde os dados carregarem.');return}$('imparq').click()};
+$('imparq').onchange=async e=>{const fs=[...e.target.files].filter(f=>/\.(json|xml)$/i.test(f.name));e.target.value='';let novos=0,atual=0,erros=[];
+ if(!fs.length){msg('Arquivo não importado. Selecione um arquivo .json ou .xml válido.','warning');return}
+ $('imp').disabled=true;
+ for(const f of fs){let L;try{L=lerResultados(await f.text());if(!L.length)throw new Error('nenhum teste encontrado')}catch(er){erros.push(f.name+': '+er.message);continue}
+  msg('Importando '+L.length+' testes de '+f.name+'...');
+  for(const r of L){const old=casos.find(c=>c.titulo==r.titulo&&(c.modulo||'')==r.modulo);old?atual++:novos++;
+   const b=old||{id:crypto.randomUUID(),criado:Date.now()+novos,tipo:'E2E',prio:'Média',pre:'',esperado:'',passos:'',bug:'',img:''};
+   let img=b.img;
+   await salvar({...b,img,titulo:r.titulo,modulo:r.modulo,status:r.status,exec:r.status=='Não executado'?0:Date.now(),passos:r.passos||b.passos,obtido:r.status=='Falhou'?r.erro:r.status=='Passou'?'Passou na execução automatizada':'Não executado na automação',bug:b.bug||(r.status=='Falhou'?r.erro:'')})}}
+ $('imp').disabled=false;
+ if(erros.length&&!novos&&!atual){msg(`Arquivo não importado: ${erros.join('; ')}`,'warning')}
+ else if(erros.length){msg(`Importação: ${novos} casos novos, ${atual} atualizados. Arquivos não importados: ${erros.join('; ')}`,'warning')}
+ else{msg(`Importação: ${novos} casos novos, ${atual} atualizados.`)}};
+function relatoriosLocais(){const s=local.get();if(Array.isArray(s.relatorios)&&s.relatorios.length)return s.relatorios.map(r=>({...r,id:r.id||novoId(),proj:r.proj||{nome:'',versao:'',amb:'',resp:''},casos:(r.casos||[]).map(c=>({...c,id:c.id||novoId()}))}));if(s.casos?.length||s.proj)return[{id:novoId(),proj:s.proj||{nome:'',versao:'',amb:'',resp:''},casos:s.casos||[]}];return[]}
+async function importarDadosLocais(){const antigos=relatoriosLocais();for(const r of antigos){await api('/api/projects',{method:'POST',body:JSON.stringify({id:r.id,proj:r.proj})});for(const c of r.casos){c.projectId=r.id;await api('/api/projects/'+encodeURIComponent(r.id)+'/cases/'+encodeURIComponent(c.id),{method:'PUT',body:JSON.stringify(c)})}}return antigos}
+(async()=>{try{const sessao=await api('/api/auth/session'),demo=sessao.role=='demo';if(demo){document.body.dataset.mode='demo';$('r-lista').disabled=true;P.forEach(k=>$('p-'+k).disabled=true)}let dados=await api('/api/projects');if(!dados.length){dados=await importarDadosLocais();if(!dados.length){const r={id:novoId(),proj:{nome:'',versao:'',amb:'',resp:''},casos:[]};await api('/api/projects',{method:'POST',body:JSON.stringify({id:r.id,proj:r.proj})});dados=[r]}}
+ relatorios=dados;relatorioAtivo=relatorios.find(r=>r.id==local.get().activeId)||relatorios[0];await trocarRelatorio(relatorioAtivo.id);pronto=true;render();msg(demo?'Modo demonstração: visualização somente leitura.':'Conectado ao MySQL. Os dados ficam salvos no banco.');if(window.claude?.use)claude.use('downloads').then(x=>dl=x)
+ }catch(e){pronto=false;msg('Não foi possível conectar ao MySQL: '+e.message,'warning');$('lista').innerHTML='<div class="vz">Verifique se o servidor e o banco MySQL estão em execução.</div>'}})();
+</script></body></html>
