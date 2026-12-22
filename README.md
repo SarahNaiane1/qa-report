@@ -7,7 +7,10 @@ Casos de teste, execução, evidências, importação de resultados (Playwright,
 
 ## 🌐 Acesso Online e Infraestrutura (Produção)
 
-**Aplicação no ar:** [Site](https://qa-report-pc39.onrender.com) `https://qa-report-pc39.onrender.com`)
+**Aplicação no ar:** QA Report: https://qa-report-pc39.onrender.com/
+
+> Hospedado em plano gratuito: o primeiro acesso pode levar cerca de 1 minuto.
+> Para conhecer o sistema, clique em **Entrar como visitante**.
 * **Servidor / Hospedagem:** [Render](https://render.com) *(Web Service — Root Directory: `qa-report`)*
 * **Banco de Dados (MySQL):** [Filess.io](https://filess.io)
 * **Variáveis de Ambiente:** Configuradas no painel **Environment** do Render seguindo o modelo `.env.example`, acrescidas de `HOST=0.0.0.0` e `COOKIE_SECURE=true`.
