@@ -229,7 +229,8 @@
       <header>
         <h1>Relatórios</h1>
         <button class="p" id="create-report">+ Novo relatório</button
-        ><button id="sair-home">Sair</button>
+        ><button id="backup">Baixar backup</button><button id="restore">Restaurar backup</button
+        ><input id="restore-file" type="file" accept=".json" hidden /><button id="sair-home">Sair</button>
       </header>
       <p class="sub" id="reports-message">Selecione um relatório para abrir.</p>
       <div class="report-grid" id="reports-grid">
@@ -664,25 +665,30 @@
           else $('reports-message').textContent = 'Erro ao criar o projeto: ' + e.message;
         }
       }
+      // Só atualiza a tela depois que o banco confirma a gravação
       async function salvar(c) {
-        if (!relatorioAtivo) return;
-        const i = casos.findIndex((x) => x.id == c.id);
-        c.projectId = relatorioAtivo.id;
-        if (i < 0) casos.push(c);
-        else casos[i] = c;
-        atualizarRelatorioAtivo();
-        render();
+        const relatorio = relatorioAtivo;
+        if (!relatorio) return false;
+        c.projectId = relatorio.id;
         try {
           await api(
             '/api/projects/' +
-              encodeURIComponent(relatorioAtivo.id) +
+              encodeURIComponent(relatorio.id) +
               '/cases/' +
               encodeURIComponent(c.id),
             { method: 'PUT', body: JSON.stringify(c) },
           );
         } catch (e) {
           msg('Erro ao salvar: ' + e.message, 'warning');
+          return false;
         }
+        if (relatorio !== relatorioAtivo) return true;
+        const i = casos.findIndex((x) => x.id == c.id);
+        if (i < 0) casos.push(c);
+        else casos[i] = c;
+        atualizarRelatorioAtivo();
+        render();
+        return true;
       }
       async function apagar(id) {
         if (!relatorioAtivo) return;
@@ -705,7 +711,7 @@
       function travarDemo() {
         if (!modoDemo) return;
         document
-          .querySelectorAll('#create-report, #imp, #novo, #r-novo, #r-excluir, #lista .ac button')
+          .querySelectorAll('#create-report, #restore, #imp, #novo, #r-novo, #r-excluir, #lista .ac button')
           .forEach((b) => {
             b.disabled = true;
             b.title = 'Indisponível no acesso de visitante';
@@ -833,10 +839,91 @@
           } catch {
             msg('Não consegui ler essa imagem.');
           }
-        $('dlg').close();
-        salvar(c);
+        const botao = e.submitter;
+        if (botao) botao.disabled = true;
+        const salvou = await salvar(c);
+        if (botao) botao.disabled = false;
+        if (salvou) $('dlg').close();
+        else alert('Não foi possível salvar. O preenchimento continua na janela: tente de novo.');
       };
       $('cancel').onclick = () => $('dlg').close();
+
+      // Backup: todos os relatórios e casos em um arquivo JSON
+      const urlProjeto = (id) => '/api/projects/' + encodeURIComponent(id);
+      $('backup').onclick = async () => {
+        const aviso = $('reports-message');
+        $('backup').disabled = true;
+        try {
+          aviso.textContent = 'Preparando o backup...';
+          const lista = [];
+          for (const p of await api('/api/projects'))
+            lista.push({ id: p.id, proj: p.proj, casos: await api(urlProjeto(p.id) + '/cases') });
+          const link = document.createElement('a');
+          link.href = URL.createObjectURL(
+            new Blob([JSON.stringify({ app: 'qa-report', versao: 1, relatorios: lista })], {
+              type: 'application/json',
+            }),
+          );
+          link.download = 'qa-report-backup-' + new Date().toISOString().slice(0, 10) + '.json';
+          link.click();
+          setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+          aviso.textContent = 'Backup baixado. Guarde o arquivo em um lugar seguro.';
+        } catch (e) {
+          aviso.textContent = 'Erro ao gerar o backup: ' + e.message;
+        }
+        $('backup').disabled = false;
+      };
+      $('restore').onclick = () => $('restore-file').click();
+      $('restore-file').onchange = async (e) => {
+        const arquivo = e.target.files[0],
+          aviso = $('reports-message');
+        if (!arquivo) return;
+        let dados;
+        try {
+          dados = JSON.parse(await arquivo.text());
+          const valido =
+            dados.app == 'qa-report' &&
+            Array.isArray(dados.relatorios) &&
+            dados.relatorios.every((r) => r.id && r.proj && Array.isArray(r.casos));
+          if (!valido) throw new Error();
+        } catch {
+          aviso.textContent = 'Esse arquivo não é um backup do QA Report.';
+          e.target.value = '';
+          return;
+        }
+        e.target.value = '';
+        const total = dados.relatorios.reduce((n, r) => n + r.casos.length, 0);
+        if (
+          !confirm(
+            `Restaurar ${dados.relatorios.length} relatório(s) e ${total} caso(s)?\n` +
+              'Itens que já existem serão substituídos pelos do backup. Nada será apagado.',
+          )
+        )
+          return;
+        $('restore').disabled = true;
+        let feitos = 0;
+        try {
+          const existentes = new Set((await api('/api/projects')).map((p) => p.id));
+          for (const r of dados.relatorios) {
+            await api(existentes.has(r.id) ? urlProjeto(r.id) : '/api/projects', {
+              method: existentes.has(r.id) ? 'PUT' : 'POST',
+              body: JSON.stringify({ id: r.id, proj: r.proj }),
+            });
+            for (const c of r.casos) {
+              await api(urlProjeto(r.id) + '/cases/' + encodeURIComponent(c.id), {
+                method: 'PUT',
+                body: JSON.stringify(c),
+              });
+              aviso.textContent = `Restaurando... ${++feitos} de ${total} casos`;
+            }
+          }
+          alert('Backup restaurado.');
+          location.reload();
+        } catch (err) {
+          aviso.textContent = `A restauração parou após ${feitos} de ${total} casos: ${err.message}`;
+          $('restore').disabled = false;
+        }
+      };
       $('novo').onclick = () => abrir(null);
       $('sair').onclick = $('sair-home').onclick = async () => {
         try {
@@ -1547,6 +1634,7 @@
         e.target.value = '';
         let novos = 0,
           atual = 0,
+          falhas = 0,
           erros = [];
         if (!fs.length) {
           msg('Arquivo não importado. Selecione um arquivo .json ou .xml válido.', 'warning');
@@ -1578,7 +1666,7 @@
               img: '',
             };
             let img = b.img;
-            await salvar({
+            const salvou = await salvar({
               ...b,
               img,
               titulo: r.titulo,
@@ -1598,9 +1686,14 @@
                     : 'Não executado na automação',
               bug: b.bug || (r.status == 'Falhou' ? r.erro : ''),
             });
+            if (!salvou) {
+              falhas++;
+              old ? atual-- : novos--;
+            }
           }
         }
         $('imp').disabled = false;
+        if (falhas) erros.push(falhas + ' casos não foram salvos no banco');
         if (erros.length && !novos && !atual) {
           msg(`Arquivo não importado: ${erros.join('; ')}`, 'warning');
         } else if (erros.length) {

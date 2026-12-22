@@ -131,7 +131,8 @@ function requireWriteAccess(req, res, next) {
 }
 
 function getClientKey(req) {
-  return req.socket.remoteAddress || 'local';
+  // No Render, o Cloudflare informa o IP de quem acessa; localmente vale o da conexão
+  return req.get('cf-connecting-ip') || req.socket.remoteAddress || 'local';
 }
 
 app.get('/api/auth/session', (req, res) => {
