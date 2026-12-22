@@ -1,0 +1,16 @@
+{
+  "name": "qa-report-testes",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Testes E2E do QA Report com Cypress",
+  "scripts": {
+    "abrir": "cypress open",
+    "testar": "cypress run",
+    "testar:local": "cypress run --config baseUrl=http://127.0.0.1:3000",
+    "validar": "npm run testar",
+    "validar:local": "npm run testar:local"
+  },
+  "devDependencies": {
+    "cypress": "^16.6.0"
+  }
+}

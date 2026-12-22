@@ -71,19 +71,22 @@ O arquivo contém os dados e as evidências: não envie para o repositório.
 - **Back-end:** Node.js, Express e mysql2
 - **Front-end:** HTML, CSS e JavaScript
 - **Banco de dados:** MySQL
+- **Testes:** Cypress
 - **Exportação:** ExcelJS, jsPDF e jsPDF-AutoTable (carregadas do cdnjs)
 
 ## Estrutura do projeto
 
 ```text
 qa-report/
-├── index.html      Tela de relatórios e casos de teste
-├── login.html      Tela de login
-├── server.js       Servidor, autenticação e API
-├── demo-evidencias.js  Imagens da conta visitante
-├── schema.sql      Criação do banco e das tabelas
-├── package.json    Dependências
-└── .env.example    Modelo das variáveis de ambiente
+├── qa-report/       Aplicação web
+│   ├── index.html
+│   ├── login.html
+│   ├── server.js
+│   ├── demo-evidencias.js
+│   ├── schema.sql
+│   ├── package.json
+│   └── .env.example
+└── testes-cypress/  Testes automatizados E2E (Cypress)
 ```
 
 ## Como executar localmente
@@ -121,6 +124,22 @@ Pré-requisitos: Node.js e MySQL. A conta visitante funciona mesmo sem o MySQL.
 
 6. Abra <http://127.0.0.1:3000>.
 
+## Testes automatizados
+
+Os testes E2E ficam em [testes-cypress](./testes-cypress). Para executá-los contra o site publicado:
+
+```sh
+cd testes-cypress
+npm ci
+npm run testar
+```
+
+Para executar localmente, configure `cypress.env.json` a partir de `cypress.env.example.json` e use:
+
+```sh
+npm run testar:local
+```
+
 ## Variáveis de ambiente
 
 | Variável | Descrição | Padrão |
@@ -151,7 +170,6 @@ Pré-requisitos: Node.js e MySQL. A conta visitante funciona mesmo sem o MySQL.
 ## Limitações conhecidas
 
 - Há uma única conta administrativa.
-- O projeto ainda não tem testes automatizados próprios.
 - No plano gratuito, o servidor é desligado após 15 minutos sem acessos.
 
 ## Autora
