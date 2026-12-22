@@ -4,6 +4,7 @@ const express = require('express');
 const mysql = require('mysql2/promise');
 const path = require('path');
 const crypto = require('crypto');
+const evidencias = require('./demo-evidencias');
 
 const app = express();
 const port = Number(process.env.PORT || 3000);
@@ -37,7 +38,7 @@ const demoCases = [
     esperado: 'Usuário é levado ao dashboard',
     obtido: 'Usuário foi levado ao dashboard',
     bug: '',
-    img: '',
+    img: evidencias.loginOk,
     exec: Date.now() - 2 * 86400000
   },
   {
@@ -54,7 +55,7 @@ const demoCases = [
     esperado: 'Exibir mensagem de credenciais inválidas',
     obtido: 'A tela permaneceu carregando',
     bug: 'A tela fica em loading infinito',
-    img: '',
+    img: evidencias.loginErro,
     exec: Date.now() - 86400000
   },
   {
@@ -67,11 +68,11 @@ const demoCases = [
     prio: 'Média',
     status: 'Não executado',
     pre: 'Produto no carrinho',
-    passos: '1. Informar um CEP válido',
+    passos: '1. Abrir o carrinho\n2. Informar um CEP válido\n3. Clicar em Calcular',
     esperado: 'Exibir o valor do frete',
-    obtido: '',
+    obtido: 'Aguardando execução',
     bug: '',
-    img: '',
+    img: evidencias.frete,
     exec: 0
   }
 ];
