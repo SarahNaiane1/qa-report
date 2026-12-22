@@ -224,14 +224,6 @@
         display: grid;
         gap: 3px;
       }
-      body[data-mode='demo'] #create-report,
-      body[data-mode='demo'] #imp,
-      body[data-mode='demo'] #novo,
-      body[data-mode='demo'] #r-novo,
-      body[data-mode='demo'] #r-excluir,
-      body[data-mode='demo'] #lista .ac {
-        display: none !important;
-      }
     </style>
     <div class="w" id="reports-home">
       <header>
@@ -593,7 +585,7 @@
           )
           .join('');
         sel.value = relatorioAtivo?.id || '';
-        $('r-excluir').disabled = relatorios.length <= 1;
+        $('r-excluir').disabled = modoDemo || relatorios.length <= 1;
       }
       function renderListaRelatorios() {
         const grid = $('reports-grid');
@@ -709,6 +701,17 @@
           msg('Erro ao excluir: ' + e.message, 'warning');
         }
       }
+      // No acesso de visitante, os botões de alteração aparecem desabilitados
+      function travarDemo() {
+        if (!modoDemo) return;
+        document
+          .querySelectorAll('#create-report, #imp, #novo, #r-novo, #r-excluir, #lista .ac button')
+          .forEach((b) => {
+            b.disabled = true;
+            b.title = 'Indisponível no acesso de visitante';
+          });
+      }
+      new MutationObserver(travarDemo).observe($('lista'), { childList: true });
       function render() {
         casos.forEach((c) => (c.titulo = semEx(c.titulo)));
         const n = casos.length,
@@ -1653,6 +1656,7 @@
             document.body.dataset.mode = 'demo';
             $('r-lista').disabled = true;
             P.forEach((k) => ($('p-' + k).disabled = true));
+            travarDemo();
           }
           let dados = await api('/api/projects');
           if (!dados.length) {
